@@ -72,13 +72,16 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "symbol.h"
+#include "operations.h"
 
 int yylex(void);
 void yyerror(const char *s);
 
 extern int nb_ligne;
 
-#line 82 "parser.tab.c"
+int expression_valid = 1;
+
+#line 85 "parser.tab.c"
 
 # ifndef YY_CAST
 #  ifdef __cplusplus
@@ -109,17 +112,20 @@ enum yysymbol_kind_t
   YYSYMBOL_YYEOF = 0,                      /* "end of file"  */
   YYSYMBOL_YYerror = 1,                    /* error  */
   YYSYMBOL_YYUNDEF = 2,                    /* "invalid token"  */
-  YYSYMBOL_IDENTIFIER = 3,                 /* IDENTIFIER  */
+  YYSYMBOL_TYPE = 3,                       /* TYPE  */
   YYSYMBOL_IDF = 4,                        /* IDF  */
   YYSYMBOL_CST = 5,                        /* CST  */
-  YYSYMBOL_CONSTENT = 6,                   /* CONSTENT  */
-  YYSYMBOL_EQUAL = 7,                      /* EQUAL  */
-  YYSYMBOL_PVG = 8,                        /* PVG  */
-  YYSYMBOL_YYACCEPT = 9,                   /* $accept  */
-  YYSYMBOL_program = 10,                   /* program  */
-  YYSYMBOL_statement = 11,                 /* statement  */
-  YYSYMBOL_declaration = 12,               /* declaration  */
-  YYSYMBOL_assignment = 13                 /* assignment  */
+  YYSYMBOL_OPERATION = 6,                  /* OPERATION  */
+  YYSYMBOL_CONSTENT = 7,                   /* CONSTENT  */
+  YYSYMBOL_EQUAL = 8,                      /* EQUAL  */
+  YYSYMBOL_PVG = 9,                        /* PVG  */
+  YYSYMBOL_YYACCEPT = 10,                  /* $accept  */
+  YYSYMBOL_program = 11,                   /* program  */
+  YYSYMBOL_statement = 12,                 /* statement  */
+  YYSYMBOL_declaration = 13,               /* declaration  */
+  YYSYMBOL_assignment = 14,                /* assignment  */
+  YYSYMBOL_operand = 15,                   /* operand  */
+  YYSYMBOL_expression = 16                 /* expression  */
 };
 typedef enum yysymbol_kind_t yysymbol_kind_t;
 
@@ -465,19 +471,19 @@ union yyalloc
 /* YYFINAL -- State number of the termination state.  */
 #define YYFINAL  11
 /* YYLAST -- Last index in YYTABLE.  */
-#define YYLAST   19
+#define YYLAST   23
 
 /* YYNTOKENS -- Number of terminals.  */
-#define YYNTOKENS  9
+#define YYNTOKENS  10
 /* YYNNTS -- Number of nonterminals.  */
-#define YYNNTS  5
+#define YYNNTS  7
 /* YYNRULES -- Number of rules.  */
-#define YYNRULES  8
+#define YYNRULES  12
 /* YYNSTATES -- Number of states.  */
-#define YYNSTATES  22
+#define YYNSTATES  27
 
 /* YYMAXUTOK -- Last valid token kind.  */
-#define YYMAXUTOK   263
+#define YYMAXUTOK   264
 
 
 /* YYTRANSLATE(TOKEN-NUM) -- Symbol number corresponding to TOKEN-NUM
@@ -517,14 +523,15 @@ static const yytype_int8 yytranslate[] =
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     1,     2,     3,     4,
-       5,     6,     7,     8
+       5,     6,     7,     8,     9
 };
 
 #if YYDEBUG
 /* YYRLINE[YYN] -- Source line where rule number YYN was defined.  */
-static const yytype_int8 yyrline[] =
+static const yytype_uint8 yyrline[] =
 {
-       0,    25,    25,    26,    30,    31,    35,    45,    57
+       0,    31,    31,    32,    36,    37,    42,    59,    79,   105,
+     111,   132,   137
 };
 #endif
 
@@ -540,9 +547,9 @@ static const char *yysymbol_name (yysymbol_kind_t yysymbol) YY_ATTRIBUTE_UNUSED;
    First, the terminals, then, starting at YYNTOKENS, nonterminals.  */
 static const char *const yytname[] =
 {
-  "\"end of file\"", "error", "\"invalid token\"", "IDENTIFIER", "IDF",
-  "CST", "CONSTENT", "EQUAL", "PVG", "$accept", "program", "statement",
-  "declaration", "assignment", YY_NULLPTR
+  "\"end of file\"", "error", "\"invalid token\"", "TYPE", "IDF", "CST",
+  "OPERATION", "CONSTENT", "EQUAL", "PVG", "$accept", "program",
+  "statement", "declaration", "assignment", "operand", "expression", YY_NULLPTR
 };
 
 static const char *
@@ -552,7 +559,7 @@ yysymbol_name (yysymbol_kind_t yysymbol)
 }
 #endif
 
-#define YYPACT_NINF (-6)
+#define YYPACT_NINF (-14)
 
 #define yypact_value_is_default(Yyn) \
   ((Yyn) == YYPACT_NINF)
@@ -566,9 +573,9 @@ yysymbol_name (yysymbol_kind_t yysymbol)
    STATE-NUM.  */
 static const yytype_int8 yypact[] =
 {
-       4,    -3,    -5,     2,     0,    -6,    -6,    -6,     5,     6,
-       9,    -6,    -6,    10,     1,     7,     8,    -6,    12,    -6,
-      11,    -6
+      -1,     3,     4,    10,     1,   -14,   -14,   -14,     7,     6,
+      12,   -14,   -14,     6,   -14,   -14,     8,     9,    11,    13,
+       6,   -14,     6,   -14,   -14,    14,   -14
 };
 
 /* YYDEFACT[STATE-NUM] -- Default reduction number in state STATE-NUM.
@@ -577,20 +584,20 @@ static const yytype_int8 yypact[] =
 static const yytype_int8 yydefact[] =
 {
        0,     0,     0,     0,     0,     2,     4,     5,     0,     0,
-       0,     1,     3,     0,     0,     0,     0,     8,     0,     6,
-       0,     7
+       0,     1,     3,     0,    10,     9,    11,     0,     0,     0,
+       0,     8,     0,     6,    12,     0,     7
 };
 
 /* YYPGOTO[NTERM-NUM].  */
 static const yytype_int8 yypgoto[] =
 {
-      -6,    -6,    14,    -6,    -6
+     -14,   -14,    16,   -14,   -14,    -3,   -13
 };
 
 /* YYDEFGOTO[NTERM-NUM].  */
 static const yytype_int8 yydefgoto[] =
 {
-       0,     4,     5,     6,     7
+       0,     4,     5,     6,     7,    16,    17
 };
 
 /* YYTABLE[YYPACT[STATE-NUM]] -- What to do in state STATE-NUM.  If
@@ -598,35 +605,39 @@ static const yytype_int8 yydefgoto[] =
    number is the opposite.  If YYTABLE_NINF, syntax error.  */
 static const yytype_int8 yytable[] =
 {
-      11,     8,     9,     1,     2,    10,     3,     1,     2,    17,
-       3,    14,    13,    15,    18,    16,    19,    20,    12,    21
+      19,    11,     1,     2,     1,     2,     3,     8,     3,    25,
+      14,    15,     9,    10,    20,    13,    18,    24,    21,    22,
+      12,     0,    23,    26
 };
 
 static const yytype_int8 yycheck[] =
 {
-       0,     4,     7,     3,     4,     3,     6,     3,     4,     8,
-       6,     5,     7,     4,     7,     5,     8,     5,     4,     8
+      13,     0,     3,     4,     3,     4,     7,     4,     7,    22,
+       4,     5,     8,     3,     6,     8,     4,    20,     9,     8,
+       4,    -1,     9,     9
 };
 
 /* YYSTOS[STATE-NUM] -- The symbol kind of the accessing symbol of
    state STATE-NUM.  */
 static const yytype_int8 yystos[] =
 {
-       0,     3,     4,     6,    10,    11,    12,    13,     4,     7,
-       3,     0,    11,     7,     5,     4,     5,     8,     7,     8,
-       5,     8
+       0,     3,     4,     7,    11,    12,    13,    14,     4,     8,
+       3,     0,    12,     8,     4,     5,    15,    16,     4,    16,
+       6,     9,     8,     9,    15,    16,     9
 };
 
 /* YYR1[RULE-NUM] -- Symbol kind of the left-hand side of rule RULE-NUM.  */
 static const yytype_int8 yyr1[] =
 {
-       0,     9,    10,    10,    11,    11,    12,    12,    13
+       0,    10,    11,    11,    12,    12,    13,    13,    14,    15,
+      15,    16,    16
 };
 
 /* YYR2[RULE-NUM] -- Number of symbols on the right-hand side of rule RULE-NUM.  */
 static const yytype_int8 yyr2[] =
 {
-       0,     2,     1,     2,     1,     1,     5,     6,     4
+       0,     2,     1,     2,     1,     1,     5,     6,     4,     1,
+       1,     1,     3
 };
 
 
@@ -829,22 +840,28 @@ yydestruct (const char *yymsg,
   YY_IGNORE_MAYBE_UNINITIALIZED_BEGIN
   switch (yykind)
     {
-    case YYSYMBOL_IDENTIFIER: /* IDENTIFIER  */
-#line 20 "parser.y"
+    case YYSYMBOL_TYPE: /* TYPE  */
+#line 26 "parser.y"
             { free(((*yyvaluep).str)); }
-#line 836 "parser.tab.c"
+#line 847 "parser.tab.c"
         break;
 
     case YYSYMBOL_IDF: /* IDF  */
-#line 20 "parser.y"
+#line 26 "parser.y"
             { free(((*yyvaluep).str)); }
-#line 842 "parser.tab.c"
+#line 853 "parser.tab.c"
         break;
 
     case YYSYMBOL_CST: /* CST  */
-#line 20 "parser.y"
+#line 26 "parser.y"
             { free(((*yyvaluep).str)); }
-#line 848 "parser.tab.c"
+#line 859 "parser.tab.c"
+        break;
+
+    case YYSYMBOL_OPERATION: /* OPERATION  */
+#line 26 "parser.y"
+            { free(((*yyvaluep).str)); }
+#line 865 "parser.tab.c"
         break;
 
       default:
@@ -1111,55 +1128,155 @@ yyreduce:
   YY_REDUCE_PRINT (yyn);
   switch (yyn)
     {
-  case 6: /* declaration: IDENTIFIER IDF EQUAL CST PVG  */
-#line 36 "parser.y"
+  case 6: /* declaration: TYPE IDF EQUAL expression PVG  */
+#line 43 "parser.y"
       {
-          if (insertSymbol((yyvsp[-4].str), (yyvsp[-3].str), false))
-              printf("Variable declaration correct!\n");
+          int value = (yyvsp[-1].num);
+
+          if (expression_valid) {
+              if (insertSymbol((yyvsp[-4].str), (yyvsp[-3].str), false, &value)) {
+                  printf("Variable declaration correct! Value = %d\n",
+                         value);
+              }
+          }
+
+          expression_valid = 1;
 
           free((yyvsp[-4].str));
           free((yyvsp[-3].str));
-          free((yyvsp[-1].str));
       }
-#line 1125 "parser.tab.c"
+#line 1149 "parser.tab.c"
     break;
 
-  case 7: /* declaration: CONSTENT IDENTIFIER IDF EQUAL CST PVG  */
-#line 46 "parser.y"
+  case 7: /* declaration: CONSTENT TYPE IDF EQUAL expression PVG  */
+#line 60 "parser.y"
       {
-          if (insertSymbol((yyvsp[-4].str), (yyvsp[-3].str), true))
-              printf("Constant declaration correct!\n");
+          int value = (yyvsp[-1].num);
+
+          if (expression_valid) {
+              if (insertSymbol((yyvsp[-4].str), (yyvsp[-3].str), true, &value)) {
+                  printf("Constant declaration correct! Value = %d\n",
+                         value);
+              }
+          }
+
+          expression_valid = 1;
 
           free((yyvsp[-4].str));
           free((yyvsp[-3].str));
-          free((yyvsp[-1].str));
       }
-#line 1138 "parser.tab.c"
+#line 1169 "parser.tab.c"
     break;
 
-  case 8: /* assignment: IDF EQUAL CST PVG  */
-#line 58 "parser.y"
+  case 8: /* assignment: IDF EQUAL expression PVG  */
+#line 80 "parser.y"
       {
           int index = lookupSymbol((yyvsp[-3].str));
 
           if (index == -1) {
-              printf("Error: Variable %s is not declared!\n", (yyvsp[-3].str));
+              printf("Semantic Error: Variable '%s' is not declared!\n",
+                     (yyvsp[-3].str));
           }
           else if (symbols[index].constant) {
-              printf("Error: Cannot modify constant %s!\n", (yyvsp[-3].str));
+              printf("Semantic Error: Cannot modify constant '%s'!\n",
+                     (yyvsp[-3].str));
           }
-          else {
-              printf("Assignment correct!\n");
+          else if (expression_valid) {
+              symbols[index].value = (yyvsp[-1].num);
+
+              printf("Assignment correct! New value = %d\n", (yyvsp[-1].num));
           }
 
+          expression_valid = 1;
+
           free((yyvsp[-3].str));
+      }
+#line 1195 "parser.tab.c"
+    break;
+
+  case 9: /* operand: CST  */
+#line 106 "parser.y"
+      {
+          (yyval.num) = atoi((yyvsp[0].str));
+          free((yyvsp[0].str));
+      }
+#line 1204 "parser.tab.c"
+    break;
+
+  case 10: /* operand: IDF  */
+#line 112 "parser.y"
+      {
+          int index = lookupSymbol((yyvsp[0].str));
+
+          if (index == -1) {
+              printf("Semantic Error: Variable '%s' is not declared!\n",
+                     (yyvsp[0].str));
+
+              expression_valid = 0;
+              (yyval.num) = 0;
+          }
+          else {
+              (yyval.num) = symbols[index].value;
+          }
+
+          free((yyvsp[0].str));
+      }
+#line 1225 "parser.tab.c"
+    break;
+
+  case 11: /* expression: operand  */
+#line 133 "parser.y"
+      {
+          (yyval.num) = (yyvsp[0].num);
+      }
+#line 1233 "parser.tab.c"
+    break;
+
+  case 12: /* expression: operand OPERATION operand  */
+#line 138 "parser.y"
+      {
+          int x = (yyvsp[-2].num);
+          int y = (yyvsp[0].num);
+
+          (yyval.num) = 0;
+
+          switch ((yyvsp[-1].str)[0]) {
+
+              case '+':
+                  (yyval.num) = addOP(x, y);
+                  break;
+
+              case '-':
+                  (yyval.num) = subOP(x, y);
+                  break;
+
+              case '*':
+                  (yyval.num) = mulOP(x, y);
+                  break;
+
+              case '/':
+                  if (y == 0) {
+                      printf("Semantic Error: Division by zero!\n");
+                      expression_valid = 0;
+                  }
+                  else {
+                      (yyval.num) = divOP(x, y);
+                  }
+                  break;
+
+              default:
+                  printf("Semantic Error: Unknown operator!\n");
+                  expression_valid = 0;
+                  break;
+          }
+
           free((yyvsp[-1].str));
       }
-#line 1159 "parser.tab.c"
+#line 1276 "parser.tab.c"
     break;
 
 
-#line 1163 "parser.tab.c"
+#line 1280 "parser.tab.c"
 
       default: break;
     }
@@ -1352,12 +1469,12 @@ yyreturnlab:
   return yyresult;
 }
 
-#line 76 "parser.y"
+#line 178 "parser.y"
 
 
 void yyerror(const char *s)
 {
-    printf("Syntax error at line %d: %s\n", nb_ligne, s);
+    printf("Syntax Error at line %d: %s\n", nb_ligne, s);
 }
 
 int main(void)

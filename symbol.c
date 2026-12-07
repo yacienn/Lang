@@ -60,22 +60,21 @@ void displaySymbolTable(void)
 {
     printf("\n========== SYMBOL TABLE ==========\n");
 
-    printf("%-10s %-20s %-15s %-10s %-10s \n",
-           "Index", "Name", "Type", "Constant" , "value");
+    printf("%-10s %-20s %-15s %-10s %-10s\n",
+           "Index", "Name", "Type", "Constant", "Value");
 
-    printf("-------------------------------------------------------\n");
+    printf("---------------------------------------------------------------\n");
 
     for (int i = 0; i < symbolCount; i++)
     {
-        printf("%-10d %-20s %-15s %-10s\n",
+        printf("%-10d %-20s %-15s %-10s %-10d\n",
                i,
                symbols[i].name,
                symbols[i].type,
                symbols[i].constant ? "YES" : "NO",
-               symbols[i].value
-            );
+               symbols[i].value);
     }
 
-    printf("=======================================================\n");
+    printf("===============================================================\n");
     printf("Total symbols: %d\n\n", symbolCount);
 }

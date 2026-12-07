@@ -12,17 +12,20 @@ int nb_ligne = 1;
 
 lettre [a-zA-Z]
 chiffre [0-9]
-decimal {chiffre}+"."{chiffre}+
+
 entier {chiffre}+
-operation (+|-|*|/)
-identifier (int|float|string)
+decimal {chiffre}+"."{chiffre}+
+
+operation [+\-*/]
 
 IDF {lettre}({lettre}|{chiffre})*
-CST {chiffre}+
-IDENTIFIER {identifier}
+TYPE (int|float|string)
+
+CST ({decimal}|{entier})
+
 CONSTENT "const"
-OPERATION operation 
-EQUAL =
+OPERATION {operation}
+EQUAL "="
 
 %%
 
@@ -30,14 +33,16 @@ EQUAL =
     return CONSTENT;
 }
 
-{IDENTIFIER} {
+{TYPE} {
     yylval.str = strdup(yytext);
-    return IDENTIFIER;
+    return TYPE;
 }
-{OPERATION}{
+
+{OPERATION} {
     yylval.str = strdup(yytext);
     return OPERATION;
 }
+
 {IDF} {
     yylval.str = strdup(yytext);
     return IDF;
@@ -52,12 +57,12 @@ EQUAL =
     return EQUAL;
 }
 
-; {
+";" {
     return PVG;
 }
 
-[ \t]+ {
-    /* Ignore spaces and tabs */
+[ \t\r]+ {
+    /* Ignore whitespace */
 }
 
 \n {
@@ -65,8 +70,7 @@ EQUAL =
 }
 
 . {
-    printf("Lexical error at line %d: %s\n",
-           nb_ligne, yytext);
+    printf("Lexical error at line %d: %s\n", nb_ligne, yytext);
     return yytext[0];
 }
 

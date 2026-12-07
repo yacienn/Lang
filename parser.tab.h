@@ -54,12 +54,13 @@ extern int yydebug;
     YYEOF = 0,                     /* "end of file"  */
     YYerror = 256,                 /* error  */
     YYUNDEF = 257,                 /* "invalid token"  */
-    IDENTIFIER = 258,              /* IDENTIFIER  */
+    TYPE = 258,                    /* TYPE  */
     IDF = 259,                     /* IDF  */
     CST = 260,                     /* CST  */
-    CONSTENT = 261,                /* CONSTENT  */
-    EQUAL = 262,                   /* EQUAL  */
-    PVG = 263                      /* PVG  */
+    OPERATION = 261,               /* OPERATION  */
+    CONSTENT = 262,                /* CONSTENT  */
+    EQUAL = 263,                   /* EQUAL  */
+    PVG = 264                      /* PVG  */
   };
   typedef enum yytokentype yytoken_kind_t;
 #endif
@@ -68,11 +69,12 @@ extern int yydebug;
 #if ! defined YYSTYPE && ! defined YYSTYPE_IS_DECLARED
 union YYSTYPE
 {
-#line 13 "parser.y"
+#line 16 "parser.y"
 
     char *str;
+    int num;
 
-#line 76 "parser.tab.h"
+#line 78 "parser.tab.h"
 
 };
 typedef union YYSTYPE YYSTYPE;
