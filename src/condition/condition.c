@@ -1,5 +1,5 @@
 #include "condition.h"
-
+ int execute_block = 1;
 int evaluate_condition(int x, CondOp op, int y)
 {
     switch (op) {
@@ -11,4 +11,8 @@ int evaluate_condition(int x, CondOp op, int y)
         case COND_NE: return x != y;
     }
     return 0;
+}
+int check_condition(int result)
+{
+    return result == 1;
 }

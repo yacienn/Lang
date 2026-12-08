@@ -59,7 +59,7 @@ operand
     : CST { $$ = operand_from_const($1); free($1); }
     | IDF { $$ = operand_from_idf($1);   free($1); }
     ;
-
+/* ma3naha ===> operand = CONSTANT | VARIABLE*/
 expression
     : operand
         { $$ = $1; }
@@ -78,7 +78,14 @@ condition
     ;
 
 if_statement
-    : IF LPAREN condition RPAREN LBRACE program RBRACE
+    : IF LPAREN condition RPAREN
+      {
+          execute_block = check_condition($3);
+      }
+      LBRACE program RBRACE
+      {
+          execute_block = 1;
+      }
     ;
 
 %%
