@@ -1,31 +1,29 @@
-CC      := gcc
-TARGET  := compiler
+CC      = gcc
+CFLAGS  = -Wall -Wextra -g
+DIRS    = assignment ast condition declaration expression lexer loop main \
+          operations parser symbol
+INCLUDES = $(addprefix -I,$(DIRS)) -I.
+vpath %.c $(DIRS)
+vpath %.h $(DIRS)
 
-SRC_DIRS := $(wildcard src/*)
-SRCS     := $(wildcard src/*/*.c)
-OBJS     := $(patsubst src/%.c,build/%.o,$(SRCS)) build/parser.tab.o build/lex.yy.o
-CFLAGS   := -Wall -Wextra $(addprefix -I,$(SRC_DIRS)) -Ibuild
+OBJS = parser.tab.o lex.yy.o main.o ast.o loop.o symbol.o expression.o \
+       operations.o declaration.o assignment.o condition.o
 
-all: $(TARGET)
+compiler: $(OBJS)
+	$(CC) $(CFLAGS) -o $@ $(OBJS)
 
-$(TARGET): $(OBJS)
-	$(CC) -o $@ $^
+# generated files are written to the current directory (src/)
+parser.tab.c parser.tab.h: parser/parser.y
+	bison -d $<
 
-build/parser.tab.c build/parser.tab.h: src/parser/parser.y
-	@mkdir -p build
-	bison -d -o build/parser.tab.c $<
+lex.yy.c: lexer/lexer.l parser.tab.h
+	flex $<
 
-build/lex.yy.c: src/lexer/lexer.l build/parser.tab.h
-	flex -o $@ $<
+%.o: %.c
+	$(CC) $(CFLAGS) $(INCLUDES) -c $<
 
-build/%.o: src/%.c
-	@mkdir -p $(dir $@)
-	$(CC) $(CFLAGS) -c $< -o $@
-
-build/%.o: build/%.c
-	$(CC) $(CFLAGS) -Wno-unused-function -c $< -o $@
+lex.yy.o: lex.yy.c parser.tab.h
+parser.tab.o: parser.tab.c ast.h
 
 clean:
-	rm -rf build $(TARGET)
-
-.PHONY: all clean
+	rm -f compiler *.o lex.yy.c parser.tab.c parser.tab.h
