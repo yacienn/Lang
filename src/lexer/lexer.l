@@ -65,7 +65,7 @@ CST      ({decimal}|{entier})
 
 {IDF} {
     if (!valid_idf(yytext)) {
-        printf("Lexical error at line %d: invalid identifier '%s' "
+        printf("Lexical errorr at line %d: invalid identifier '%s' "
                "(no \"__\" and no '_' at the end)\n",
                nb_ligne, yytext);
 
@@ -96,7 +96,7 @@ CST      ({decimal}|{entier})
 
 /* ==========================================
    COMPARISON OPERATORS
-   ========================================== */
+ */
 
 "==" { return EQ; }
 "!=" { return NE; }
@@ -105,17 +105,17 @@ CST      ({decimal}|{entier})
 ">"  { return GT; }
 "<"  { return LT; }
 
-/* ==========================================
+/*
    LOGICAL OPERATORS
-   ========================================== */
+ */
 
 "&&" { return AND; }
 "||" { return OR; }
 "!"  { return NOT; }
 
-/* ==========================================
+/*
    ASSIGNMENT AND PUNCTUATION
-   ========================================== */
+ */
 
 "="  { return EQUAL; }
 ";"  { return PVG; }
@@ -127,9 +127,9 @@ CST      ({decimal}|{entier})
 "]"  { return RBRACKET; }
 ","  { return COMMA; }
 
-/* ==========================================
+/*
    COMMENTS
-   ========================================== */
+ */
 
 /* Single-line comment */
 "//".* {
@@ -167,9 +167,9 @@ CST      ({decimal}|{entier})
     return 0;
 }
 
-/* ==========================================
-   WHITESPACE AND NEWLINES
-   ========================================== */
+/*
+   -----------------------WHITESPACE AND NEWLINES
+ */
 
 [ \t\r]+ {
     /* Ignore whitespace */
@@ -179,9 +179,9 @@ CST      ({decimal}|{entier})
     nb_ligne++;
 }
 
-/* ==========================================
-   UNKNOWN CHARACTERS
-   ========================================== */
+/*
+  --------------------- UNKNOWN CHARACTERS
+ */
 
 . {
     printf("Lexical error at line %d: %s\n",
