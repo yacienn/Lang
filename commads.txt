@@ -1,0 +1,4 @@
+mkdir build
+win_bison -d -o build/parser.tab.c src/parser/parser.y
+win_flex -o build/lex.yy.c src/lexer/lexer.l
+gcc -Isrc/symbol -Isrc/operations -Isrc/expression -Isrc/declaration -Isrc/assignment -Isrc/condition -Ibuild build/parser.tab.c build/lex.yy.c src/main/main.c src/symbol/symbol.c src/operations/operations.c src/expression/expression.c src/declaration/declaration.c src/assignment/assignment.c src/condition/condition.c -o compiler.exe
