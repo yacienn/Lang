@@ -20,4 +20,10 @@ typedef struct ASTNode {
 
 } ASTNode;
 
+
+ASTNode *create_number(int value);
+ASTNode *create_variable(const char *name);
+ASTNode *create_operation(char operator, ASTNode *left, ASTNode *right);
+void free_ast(ASTNode *node);
+
 #endif
