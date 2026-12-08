@@ -43,15 +43,35 @@ statement
 /* declaration.c */
 declaration
     : TYPE IDF EQUAL expression PVG
-        { declare_variable($1, $2, $4); free($1); free($2); }
+      {
+          if (execute_block)
+              declare_variable($1, $2, $4);
+
+          free($1);
+          free($2);
+      }
+
     | CONSTENT TYPE IDF EQUAL expression PVG
-        { declare_constant($2, $3, $5); free($2); free($3); }
+      {
+          if (execute_block)
+              declare_constant($2, $3, $5);
+
+          free($2);
+          free($3);
+      }
     ;
 
 /* assignment.c */
 assignment
     : IDF EQUAL expression PVG
-        { assign_variable($1, $3); free($1); }
+      {
+          if (execute_block)
+          {
+              assign_variable($1, $3);
+          }
+
+          free($1);
+      }
     ;
 
 /* expression.c */
