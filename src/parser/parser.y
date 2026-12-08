@@ -86,8 +86,12 @@ expression
     | operand OPERATION operand
         { $$ = compute_expression($1, $2, $3); free($2); }
     ;
-
+    
+/*------------------------------------------------------------------------------------wiiiiiiiiiiiiiiiiiiiiiiiiii */
 /* condition.c */
+block
+    : LBRACE program RBRACE ;
+  
 condition
     : expression GT expression { $$ = evaluate_condition($1, COND_GT, $3); }
     | expression LT expression { $$ = evaluate_condition($1, COND_LT, $3); }
@@ -96,13 +100,20 @@ condition
     | expression EQ expression { $$ = evaluate_condition($1, COND_EQ, $3); }
     | expression NE expression { $$ = evaluate_condition($1, COND_NE, $3); }
     ;
-
+else_statment
+    : %empty
+    | ELSE block
+    ;
 if_statement
     : IF LPAREN condition RPAREN
       {
           execute_block = check_condition($3);
       }
-      LBRACE program RBRACE
+      block
+      {
+          execute_block = !execute_block;
+      }
+      else_statment
       {
           execute_block = 1;
       }
