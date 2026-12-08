@@ -1,5 +1,6 @@
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "symbol.h"
 
@@ -50,6 +51,8 @@ bool insertSymbol(const char *type, const char *name, bool constant, int *value 
     symbols[symbolCount].constant = constant;
 
     symbols[symbolCount].value = (value != NULL) ? *value : 0;
+    symbols[symbolCount].size = size;
+    symbols[symbolCount].cells = (size > 0) ? calloc((size_t)size, sizeof(int)) : NULL;
 
     symbolCount++;
 
@@ -60,23 +63,32 @@ void displaySymbolTable(void)
 {
     printf("\n========== SYMBOL TABLE ==========\n");
 
-    printf("%-10s %-20s %-15s %-10s %-10s %-10s \n",
-           "Index", "Name", "Type", "Constant", "Value" , "Size");
+    printf("%-6s %-20s %-10s %-10s %-8s %-6s\n",
+           "Index", "Name", "Type", "Constant", "Value", "Size");
 
-    printf("---------------------------------------------------------------\n");
+    printf("-----------------------------------------------------------------\n");
 
     for (int i = 0; i < symbolCount; i++)
     {
-        printf("%-10d %-20s %-15s %-10s %-10d\n",
+        char val[16], size[16];
+
+        if (symbols[i].size > 0) {
+            snprintf(val, sizeof val, "-");
+            snprintf(size, sizeof size, "%d", symbols[i].size);
+        } else {
+            snprintf(val, sizeof val, "%d", symbols[i].value);
+            snprintf(size, sizeof size, "-");
+        }
+
+        printf("%-6d %-20s %-10s %-10s %-8s %-6s\n",
                i,
                symbols[i].name,
                symbols[i].type,
                symbols[i].constant ? "YES" : "NO",
-               symbols[i].value , 
-               symbols[i].size
-            );
+               val,
+               size);
     }
 
-    printf("===============================================================\n");
+    printf("=================================================================\n");
     printf("Total symbols: %d\n\n", symbolCount);
 }

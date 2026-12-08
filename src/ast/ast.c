@@ -81,6 +81,27 @@ ASTNode *create_declaration(const char *type, const char *name, ASTNode *expr, i
     return node;
 }
 
+ASTNode *create_array_access(const char *name, ASTNode *index)
+{
+    ASTNode *node = new_node(NODE_ARRAY_ACCESS);
+    if (node) {
+        node->name = copy_str(name);
+        node->left = index;
+    }
+    return node;
+}
+
+ASTNode *create_array_assignment(const char *name, ASTNode *index, ASTNode *expr)
+{
+    ASTNode *node = new_node(NODE_ARRAY_ASSIGN);
+    if (node) {
+        node->name = copy_str(name);
+        node->other = index;
+        node->left = expr;
+    }
+    return node;
+}
+
 ASTNode *create_if(ASTNode *cond, ASTNode *then_body, ASTNode *else_body)
 {
     ASTNode *node = new_node(NODE_IF);
@@ -143,6 +164,10 @@ int eval_ast(const ASTNode *node)
         case NODE_VARIABLE:
             return operand_from_idf(node->name);
 
+        case NODE_ARRAY_ACCESS:
+            x = eval_ast(node->left);
+            return operand_from_array(node->name, x);
+
         case NODE_OPERATION:
             x = eval_ast(node->left);
             y = eval_ast(node->right);
@@ -190,6 +215,13 @@ void exec_ast(const ASTNode *node)
             case NODE_ASSIGNMENT:
                 assign_variable(node->name, eval_ast(node->left));
                 break;
+
+            case NODE_ARRAY_ASSIGN: {
+                int idx = eval_ast(node->other);
+                int val = eval_ast(node->left);
+                assign_array_element(node->name, idx, val);
+                break;
+            }
 
             case NODE_IF:
                 result = eval_condition_ast(node->left, &ok);

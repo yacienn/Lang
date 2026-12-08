@@ -13,10 +13,12 @@
 #include "assignment.h"
 #include "condition.h"
 
+extern int lex_errors;
+
 int yylex(void);
 void yyerror(const char *s);
 
-char *current_type = NULL;
+static char *current_type = NULL;
 %}
 
 %union {
@@ -26,105 +28,87 @@ char *current_type = NULL;
 }
 
 %token <str> TYPE IDF CST OPERATION
-%token CONSTENT EQUAL PVG VIRG
-%token IF ELSE
+%token CONSTENT EQUAL PVG COMMA
+%token BEGIN_PROG END_PROG
+%token IF ELSE WHILE
 %token EQ NE GE LE GT LT
 %token AND OR NOT
 %token LPAREN RPAREN
 %token LBRACE RBRACE
-%token WHILE
+%token LBRACKET RBRACKET
 
-%type <num> expression operand condition
-%type <node> aexpr aoperand acond loop_stmt loop_list loop_block loop_else
+%type <num>  expression operand
+%type <node> stmt_list stmt block else_part aexpr aoperand acond
 
 %destructor { free($$); } <str>
 %destructor { free_ast($$); } <node>
 
 %%
 
-program
-    : statement
-    | program statement
-    ;
+/* -------------------------------------------------
+   PROGRAM :  declarations  Begin  instructions  End
+   ------------------------------------------------- */
 
-statement
-    : declaration
-    | assignment
-    | if_statement
-    | while_statement
+program
+    : declarations BEGIN_PROG stmt_list END_PROG
+      {
+          if (lex_errors == 0)
+              exec_ast($3);
+          free_ast($3);
+      }
     ;
 
 /* -------------------------------------------------
-   DECLARATIONS
+   DECLARATIONS (only allowed before Begin)
    ------------------------------------------------- */
 
+declarations
+    : %empty
+    | declarations declaration
+    ;
+
 declaration
-    : TYPE IDF EQUAL expression PVG
-      {
-          if (execute_block)
-              declare_variable($1, $2, $4);
-
-          free($1);
-          free($2);
-      }
-
-    | CONSTENT TYPE IDF EQUAL expression PVG
-      {
-          if (execute_block)
-              declare_constant($2, $3, $5);
-
-          free($2);
-          free($3);
-      }
-
-    /* Multiple uninitialized variables */
-
-    | TYPE
-      {
-          current_type = $1;
-      }
-      identifier_list PVG
+    : TYPE { current_type = $1; } decl_list PVG
       {
           free(current_type);
           current_type = NULL;
       }
-    ;
 
-identifier_list
-    : IDF
+    | CONSTENT TYPE IDF EQUAL expression PVG
       {
-          if (execute_block)
-              declare_variable(current_type, $1, 0);
-
-          free($1);
-      }
-
-    | identifier_list VIRG IDF
-      {
-          if (execute_block)
-              declare_variable(current_type, $3, 0);
-
+          declare_constant($2, $3, $5);
+          free($2);
           free($3);
       }
     ;
 
-/* -------------------------------------------------
-   ASSIGNMENT
-   ------------------------------------------------- */
+decl_list
+    : decl_item
+    | decl_list COMMA decl_item
+    ;
 
-assignment
-    : IDF EQUAL expression PVG
+decl_item
+    : IDF
       {
-          if (execute_block)
-              assign_variable($1, $3);
-
+          declare_variable(current_type, $1, 0);
           free($1);
+      }
+
+    | IDF EQUAL expression
+      {
+          declare_variable(current_type, $1, $3);
+          free($1);
+      }
+
+    | IDF LBRACKET CST RBRACKET
+      {
+          declare_array(current_type, $1, $3);
+          free($1);
+          free($3);
       }
     ;
 
-/* -------------------------------------------------
-   EXPRESSIONS
-   ------------------------------------------------- */
+/* declaration-time expressions (constants / already declared names) */
 
 operand
     : CST
@@ -154,140 +138,59 @@ expression
     ;
 
 /* -------------------------------------------------
-   CONDITIONS
+   INSTRUCTIONS (only allowed between Begin and End)
    ------------------------------------------------- */
 
-block
-    : LBRACE program RBRACE
-    ;
-
-condition
-    : expression GT expression
-      {
-          $$ = evaluate_condition($1, COND_GT, $3);
-      }
-
-    | expression LT expression
-      {
-          $$ = evaluate_condition($1, COND_LT, $3);
-      }
-
-    | expression GE expression
-      {
-          $$ = evaluate_condition($1, COND_GE, $3);
-      }
-
-    | expression LE expression
-      {
-          $$ = evaluate_condition($1, COND_LE, $3);
-      }
-
-    | expression EQ expression
-      {
-          $$ = evaluate_condition($1, COND_EQ, $3);
-      }
-
-    | expression NE expression
-      {
-          $$ = evaluate_condition($1, COND_NE, $3);
-      }
-    ;
-
-else_statment
-    : %empty
-    | ELSE block
-    ;
-
-if_statement
-    : IF LPAREN condition RPAREN
-      {
-          $<num>$ = execute_block;
-          execute_block = $<num>$ && check_condition($3);
-      }
-      block
-      {
-          execute_block = $<num>5 && !check_condition($3);
-      }
-      else_statment
-      {
-          execute_block = $<num>5;
-      }
-    ;
-
-/* -------------------------------------------------
-   WHILE LOOPS
-   ------------------------------------------------- */
-
-while_statement
-    : WHILE LPAREN acond RPAREN loop_block
-      {
-          ASTNode *loop = create_while($3, $5);
-
-          if (execute_block)
-              exec_ast(loop);
-
-          free_ast(loop);
-      }
-    ;
-
-loop_block
-    : LBRACE loop_list RBRACE
-      {
-          $$ = $2;
-      }
-    ;
-
-loop_list
+stmt_list
     : %empty
       {
           $$ = NULL;
       }
 
-    | loop_list loop_stmt
+    | stmt_list stmt
       {
           $$ = append_statement($1, $2);
       }
     ;
 
-loop_stmt
-    : TYPE IDF EQUAL aexpr PVG
-      {
-          $$ = create_declaration($1, $2, $4, 0);
-          free($1);
-          free($2);
-      }
-
-    | CONSTENT TYPE IDF EQUAL aexpr PVG
-      {
-          $$ = create_declaration($2, $3, $5, 1);
-          free($2);
-          free($3);
-      }
-
-    | IDF EQUAL aexpr PVG
+stmt
+    : IDF EQUAL aexpr PVG
       {
           $$ = create_assignment($1, $3);
           free($1);
       }
 
-    | WHILE LPAREN acond RPAREN loop_block
+    | IDF LBRACKET aexpr RBRACKET EQUAL aexpr PVG
+      {
+          $$ = create_array_assignment($1, $3, $6);
+          free($1);
+      }
+
+    | WHILE LPAREN acond RPAREN block
       {
           $$ = create_while($3, $5);
       }
 
-    | IF LPAREN acond RPAREN loop_block loop_else
+    | IF LPAREN acond RPAREN block else_part
       {
           $$ = create_if($3, $5, $6);
       }
     ;
 
-loop_else
+block
+    : LBRACE stmt_list RBRACE
+      {
+          $$ = $2;
+      }
+    ;
+
+else_part
     : %empty
       {
           $$ = NULL;
       }
 
-    | ELSE loop_block
+    | ELSE block
       {
           $$ = $2;
       }
@@ -309,6 +212,12 @@ aoperand
           $$ = create_variable($1);
           free($1);
       }
+
+    | IDF LBRACKET aexpr RBRACKET
+      {
+          $$ = create_array_access($1, $3);
+          free($1);
+      }
     ;
 
 aexpr
@@ -325,36 +234,12 @@ aexpr
     ;
 
 acond
-    : aexpr GT aexpr
-      {
-          $$ = create_condition(COND_GT, $1, $3);
-      }
-
-    | aexpr LT aexpr
-      {
-          $$ = create_condition(COND_LT, $1, $3);
-      }
-
-    | aexpr GE aexpr
-      {
-          $$ = create_condition(COND_GE, $1, $3);
-      }
-
-    | aexpr LE aexpr
-      {
-          $$ = create_condition(COND_LE, $1, $3);
-      }
-
-    | aexpr EQ aexpr
-      {
-          $$ = create_condition(COND_EQ, $1, $3);
-      }
-
-    | aexpr NE aexpr
-      {
-          $$ = create_condition(COND_NE, $1, $3);
-      }
+    : aexpr GT aexpr { $$ = create_condition(COND_GT, $1, $3); }
+    | aexpr LT aexpr { $$ = create_condition(COND_LT, $1, $3); }
+    | aexpr GE aexpr { $$ = create_condition(COND_GE, $1, $3); }
+    | aexpr LE aexpr { $$ = create_condition(COND_LE, $1, $3); }
+    | aexpr EQ aexpr { $$ = create_condition(COND_EQ, $1, $3); }
+    | aexpr NE aexpr { $$ = create_condition(COND_NE, $1, $3); }
     ;
 
 %%
-

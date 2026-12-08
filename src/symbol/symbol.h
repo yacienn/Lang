@@ -12,8 +12,9 @@ typedef struct {
     char name[MAX_NAME_LENGTH];
     char type[MAX_TYPE_LENGTH];
     bool constant;
-    int size ; 
-    int value ;
+    int size;      /* 0 = scalar, N > 0 = array of N elements */
+    int value;     /* scalar value */
+    int *cells;    /* array storage (NULL for scalars) */
 } Symbol;
 
 extern Symbol symbols[MAX_SYMBOLS];

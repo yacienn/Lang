@@ -13,7 +13,9 @@ typedef enum {
     NODE_CONDITION,
     NODE_DECLARATION,
     NODE_CONST_DECLARATION,
-    NODE_IF
+    NODE_IF,
+    NODE_ARRAY_ACCESS,
+    NODE_ARRAY_ASSIGN
 } NodeType;
 
 typedef struct ASTNode {
@@ -33,11 +35,13 @@ typedef struct ASTNode {
 ASTNode *create_number(int value);
 ASTNode *create_variable(const char *name);
 ASTNode *create_operation(char operator, ASTNode *left, ASTNode *right);
+ASTNode *create_array_access(const char *name, ASTNode *index);   /* left = index */
 ASTNode *create_condition(CondOp op, ASTNode *left, ASTNode *right);
 
 /* statements */
 ASTNode *create_assignment(const char *name, ASTNode *expr);
 ASTNode *create_declaration(const char *type, const char *name, ASTNode *expr, int is_const);
+ASTNode *create_array_assignment(const char *name, ASTNode *index, ASTNode *expr); /* other = index, left = expr */
 ASTNode *create_if(ASTNode *cond, ASTNode *then_body, ASTNode *else_body);
 ASTNode *create_while(ASTNode *cond, ASTNode *body);
 ASTNode *append_statement(ASTNode *list, ASTNode *stmt);   /* list may be NULL */
