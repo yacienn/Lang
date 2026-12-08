@@ -20,6 +20,9 @@ int expression_valid = 1;
 
 %token <str> TYPE IDF CST OPERATION
 %token CONSTENT EQUAL PVG
+%token IF ELSE
+%token EQ NE GE LE GT LT
+%token AND OR NOT
 
 %type <num> expression operand
 

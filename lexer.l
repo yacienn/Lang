@@ -60,7 +60,19 @@ EQUAL "="
 ";" {
     return PVG;
 }
+"if"       { return IF; }
+"else"     { return ELSE; }
 
+"=="       { return EQ; }
+"!="       { return NE; }
+">="       { return GE; }
+"<="       { return LE; }
+">"        { return GT; }
+"<"        { return LT; }
+
+"&&"       { return AND; }
+"||"       { return OR; }
+"!"        { return NOT; }
 [ \t\r]+ {
     /* Ignore whitespace */
 }
