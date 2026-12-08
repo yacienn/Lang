@@ -17,7 +17,7 @@ int lookupSymbol(const char *name)
     return -1;
 }
 
-bool insertSymbol(const char *type, const char *name, bool constant, int *value)
+bool insertSymbol(const char *type, const char *name, bool constant, int *value , int size)
 {
     if (name == NULL || type == NULL)
     {
@@ -60,8 +60,8 @@ void displaySymbolTable(void)
 {
     printf("\n========== SYMBOL TABLE ==========\n");
 
-    printf("%-10s %-20s %-15s %-10s %-10s\n",
-           "Index", "Name", "Type", "Constant", "Value");
+    printf("%-10s %-20s %-15s %-10s %-10s %-10s \n",
+           "Index", "Name", "Type", "Constant", "Value" , "Size");
 
     printf("---------------------------------------------------------------\n");
 
@@ -72,7 +72,9 @@ void displaySymbolTable(void)
                symbols[i].name,
                symbols[i].type,
                symbols[i].constant ? "YES" : "NO",
-               symbols[i].value);
+               symbols[i].value , 
+               symbols[i].size
+            );
     }
 
     printf("===============================================================\n");

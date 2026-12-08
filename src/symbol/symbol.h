@@ -12,13 +12,14 @@ typedef struct {
     char name[MAX_NAME_LENGTH];
     char type[MAX_TYPE_LENGTH];
     bool constant;
+    int size ; 
     int value ;
 } Symbol;
 
 extern Symbol symbols[MAX_SYMBOLS];
 extern int symbolCount;
 
-bool insertSymbol(const char *type, const char *name, bool constant , int *value);
+bool insertSymbol(const char *type, const char *name, bool constant , int *value , int size);
 int lookupSymbol(const char *name);
 void displaySymbolTable(void);
 

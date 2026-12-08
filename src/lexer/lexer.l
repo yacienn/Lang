@@ -48,6 +48,10 @@ CST      ({decimal}|{entier})
 "{"        { return LBRACE; }
 "}"        { return RBRACE; }
 
+"["   { return LBRACKET; }
+"]"   { return RBRACKET; }
+","   { return COMMA; }
+
 [ \t\r]+   { /* ignore whitespace */ }
 \n         { nb_ligne++; }
 
