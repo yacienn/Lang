@@ -24,7 +24,7 @@ CST      ({decimal}|{entier})
 "const"    { return CONSTENT; }
 "if"       { return IF; }
 "else"     { return ELSE; }
-
+"while"    {return WHILE;}
 {TYPE}     { yylval.str = strdup(yytext); return TYPE; }
 {IDF}      { yylval.str = strdup(yytext); return IDF; }
 {CST}      { yylval.str = strdup(yytext); return CST; }

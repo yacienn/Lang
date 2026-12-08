@@ -22,6 +22,7 @@ void yyerror(const char *s);
 %token AND OR NOT
 %token LPAREN RPAREN
 %token LBRACE RBRACE
+%token WHILE
 
 %type <num> expression operand condition
 
@@ -119,5 +120,5 @@ if_statement
           execute_block = $<num>5;                      /* restore parent */
       }
     ;
-
+// -----------------------LOOPS-------------------------------------
 %%
