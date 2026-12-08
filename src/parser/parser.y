@@ -107,15 +107,16 @@ else_statment
 if_statement
     : IF LPAREN condition RPAREN
       {
-          execute_block = check_condition($3);
+          $<num>$ = execute_block;                      /* save parent */
+          execute_block = $<num>$ && check_condition($3);
       }
       block
       {
-          execute_block = !execute_block;
+          execute_block = $<num>5 && !check_condition($3);
       }
       else_statment
       {
-          execute_block = 1;
+          execute_block = $<num>5;                      /* restore parent */
       }
     ;
 
