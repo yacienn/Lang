@@ -1,0 +1,10 @@
+int a = 5;
+const int b = 10;
+int c = a + b;
+c = c * 2;
+b = 3;
+x = 1;
+int d = 4 / 0;
+if (a < b) {
+  int e = 7;
+}
