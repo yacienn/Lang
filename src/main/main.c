@@ -105,7 +105,7 @@ static void clean_path(char *s)
 
 static int is_end_line(const char *s)
 {
-    return strcasecmp(s, "End") == 0;
+    return strcasecmp(s, "End") == 0 || strcasecmp(s, "End.") == 0;
 }
 
 /* appends a line to the growing source buffer */

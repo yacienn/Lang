@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <limits.h>
 #include "ast.h"
 #include "symbol.h"
 #include "expression.h"
@@ -113,6 +114,13 @@ ASTNode *create_array_access(const char *name, ASTNode *index)
     return node;
 }
 
+ASTNode *create_matrix_access(const char *name, ASTNode *row, ASTNode *col)
+{
+    ASTNode *node = new_node(NODE_MATRIX_ACCESS);
+    if (node) { node->name = copy_str(name); node->left = row; node->right = col; }
+    return node;
+}
+
 ASTNode *create_array_assignment(const char *name, ASTNode *index, ASTNode *expr)
 {
     ASTNode *node = new_node(NODE_ARRAY_ASSIGN);
@@ -124,13 +132,30 @@ ASTNode *create_array_assignment(const char *name, ASTNode *index, ASTNode *expr
     return node;
 }
 
+ASTNode *create_matrix_assignment(const char *name, ASTNode *row, ASTNode *col, ASTNode *expr)
+{
+    ASTNode *node = new_node(NODE_MATRIX_ASSIGN);
+    if (node) {
+        node->name = copy_str(name); node->left = expr;
+        node->right = row; node->other = col;
+    }
+    return node;
+}
+
 ASTNode *create_write(const char *format, const char *name)
 {
     ASTNode *node = new_node(NODE_WRITE);
     if (node) {
         node->data_type = copy_str(format);   /* format string */
-        node->name = copy_str(name);          /* identifier to display */
+        node->name = name ? copy_str(name) : NULL; /* identifier to display; NULL prints literal */
     }
+    return node;
+}
+
+ASTNode *create_read(const char *name)
+{
+    ASTNode *node = new_node(NODE_READ);
+    if (node) node->name = copy_str(name);
     return node;
 }
 
@@ -151,6 +176,18 @@ ASTNode *create_while(ASTNode *cond, ASTNode *body)
     if (node) {
         node->left = cond;
         node->right = body;
+    }
+    return node;
+}
+
+ASTNode *create_for(const char *name, ASTNode *first, ASTNode *last, ASTNode *body)
+{
+    ASTNode *node = new_node(NODE_FOR);
+    if (node) {
+        node->name = copy_str(name);
+        node->left = first;
+        node->right = last;
+        node->other = body;
     }
     return node;
 }
@@ -222,6 +259,12 @@ Value eval_ast(const ASTNode *node)
                 return make_int(0);
             return operand_from_array(node->name, x, node->line, node->col);
 
+        case NODE_MATRIX_ACCESS: {
+            Value row = eval_ast(node->left), col = eval_ast(node->right);
+            if (rt_failed) return make_int(0);
+            return operand_from_matrix(node->name, row, col, node->line, node->col);
+        }
+
         case NODE_OPERATION:
             x = eval_ast(node->left);
             y = eval_ast(node->right);
@@ -256,9 +299,16 @@ static void exec_write(const ASTNode *node)
     const char *fmt = node->data_type;
     const char *p;
     char spec = 0;
-    int index = lookupSymbol(node->name);
+    int index;
     int is_string;
     char text[64];
+
+    if (node->name == NULL) {
+        fputs(fmt, stdout);
+        putchar('\n');
+        return;
+    }
+    index = lookupSymbol(node->name);
 
     if (index == -1 || symbols[index].size > 0) {
         rt_error(node->line2, node->col2, "variable '%s' invalide dans write", node->name);
@@ -266,7 +316,7 @@ static void exec_write(const ASTNode *node)
     }
 
     for (p = fmt; *p; p++) {
-        if (p[0] == '%' && (p[1] == 'd' || p[1] == 's')) {
+        if (p[0] == '%' && (p[1] == 'd' || p[1] == 's' || p[1] == 'f' || p[1] == 'v')) {
             spec = p[1];
             break;
         }
@@ -290,6 +340,39 @@ static void exec_write(const ASTNode *node)
         }
     }
     putchar('\n');
+}
+
+static void exec_read(const ASTNode *node)
+{
+    int index = lookupSymbol(node->name);
+    char input[1024], *end;
+    Value v;
+    if (index < 0 || symbols[index].constant || symbols[index].size > 0) {
+        rt_error(node->line, node->col, "cible invalide pour Read: '%s'", node->name);
+        return;
+    }
+    printf("Read %s: ", node->name);
+    fflush(stdout);
+    if (scanf("%1023s", input) != 1) {
+        rt_error(node->line, node->col, "aucune valeur disponible pour Read('%s')", node->name);
+        return;
+    }
+    if (strcmp(symbols[index].type, "int") == 0) {
+        long n = strtol(input, &end, 10);
+        if (*input == '\0' || *end != '\0' || n < INT_MIN || n > INT_MAX) { rt_error(node->line, node->col, "entier invalide pour '%s'", node->name); return; }
+        v = make_int((int)n);
+    } else if (strcmp(symbols[index].type, "float") == 0) {
+        double f = strtod(input, &end);
+        if (*input == '\0' || *end != '\0') { rt_error(node->line, node->col, "reel invalide pour '%s'", node->name); return; }
+        v = make_float(f);
+    } else if (strcmp(symbols[index].type, "bool") == 0) {
+        if (strcmp(input, "true") == 0 || strcmp(input, "1") == 0) v = make_bool(1);
+        else if (strcmp(input, "false") == 0 || strcmp(input, "0") == 0) v = make_bool(0);
+        else { rt_error(node->line, node->col, "booleen invalide pour '%s'", node->name); return; }
+    } else {
+        v = make_string(input);
+    }
+    assign_variable(node->name, v, node->line, node->col);
 }
 
 void exec_ast(const ASTNode *node)
@@ -326,6 +409,13 @@ void exec_ast(const ASTNode *node)
                 break;
             }
 
+            case NODE_MATRIX_ASSIGN: {
+                Value row = eval_ast(node->right), col = eval_ast(node->other);
+                Value val = eval_ast(node->left);
+                if (!rt_failed) assign_matrix_element(node->name, row, col, val, node->line, node->col);
+                break;
+            }
+
             case NODE_IF:
                 result = eval_condition_ast(node->left, &ok);
                 if (ok) {
@@ -340,8 +430,16 @@ void exec_ast(const ASTNode *node)
                 exec_while(node);
                 break;
 
+            case NODE_FOR:
+                exec_for(node);
+                break;
+
             case NODE_WRITE:
                 exec_write(node);
+                break;
+
+            case NODE_READ:
+                exec_read(node);
                 break;
 
             default:

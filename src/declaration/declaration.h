@@ -17,5 +17,7 @@ void declare_from_expr(const char *type, const char *name, const ASTNode *expr,
 /* size_text is the raw text of the size constant, e.g. "30" */
 void declare_array(const char *type, const char *name, const char *size_text,
                    int line, int col, int size_line, int size_col);
+void declare_matrix(const char *type, const char *name, const char *rows_text,
+                    const char *cols_text, int line, int col);
 
 #endif

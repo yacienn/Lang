@@ -32,7 +32,7 @@ Value operand_from_array(const char *name, Value idxv, int line, int col)
 {
     int index = lookupSymbol(name);
 
-    if (index == -1 || symbols[index].size == 0 || idxv.type != VT_INT) {
+    if (index == -1 || symbols[index].size == 0 || symbols[index].rows > 0 || idxv.type != VT_INT) {
         rt_error(line, col, "acces invalide au tableau '%s'", name);
         return make_int(0);
     }
@@ -42,6 +42,20 @@ Value operand_from_array(const char *name, Value idxv, int line, int col)
         return make_int(0);
     }
     return symbols[index].cells[idxv.i];
+}
+
+Value operand_from_matrix(const char *name, Value row, Value column, int line, int col)
+{
+    int index = lookupSymbol(name);
+    if (index < 0 || symbols[index].rows <= 0 || row.type != VT_INT || column.type != VT_INT) {
+        rt_error(line, col, "acces invalide a la matrice '%s'", name);
+        return make_int(0);
+    }
+    if (row.i < 0 || row.i >= symbols[index].rows || column.i < 0 || column.i >= symbols[index].cols) {
+        rt_error(line, col, "indices (%d,%d) hors limites pour la matrice '%s'", row.i, column.i, name);
+        return make_int(0);
+    }
+    return symbols[index].cells[row.i * symbols[index].cols + column.i];
 }
 
 static int is_number(Value v)

@@ -14,13 +14,17 @@ typedef enum {
     NODE_OPERATION,
     NODE_ASSIGNMENT,
     NODE_WHILE,
+    NODE_FOR,
     NODE_CONDITION,
     NODE_DECLARATION,
     NODE_CONST_DECLARATION,
     NODE_IF,
     NODE_ARRAY_ACCESS,
+    NODE_MATRIX_ACCESS,
     NODE_ARRAY_ASSIGN,
-    NODE_WRITE
+    NODE_MATRIX_ASSIGN,
+    NODE_WRITE,
+    NODE_READ
 } NodeType;
 
 typedef struct ASTNode {
@@ -48,15 +52,19 @@ ASTNode *create_string(const char *text);   /* text in ->name */
 ASTNode *create_variable(const char *name);
 ASTNode *create_operation(char operator, ASTNode *left, ASTNode *right);
 ASTNode *create_array_access(const char *name, ASTNode *index);   /* left = index */
+ASTNode *create_matrix_access(const char *name, ASTNode *row, ASTNode *col);
 ASTNode *create_condition(CondOp op, ASTNode *left, ASTNode *right);
 
 /* statements */
 ASTNode *create_assignment(const char *name, ASTNode *expr);
 ASTNode *create_declaration(const char *type, const char *name, ASTNode *expr, int is_const);
 ASTNode *create_array_assignment(const char *name, ASTNode *index, ASTNode *expr); /* other = index, left = expr */
+ASTNode *create_matrix_assignment(const char *name, ASTNode *row, ASTNode *col, ASTNode *expr);
 ASTNode *create_write(const char *format, const char *name);        /* data_type = format, name = idf */
+ASTNode *create_read(const char *name);
 ASTNode *create_if(ASTNode *cond, ASTNode *then_body, ASTNode *else_body);
 ASTNode *create_while(ASTNode *cond, ASTNode *body);
+ASTNode *create_for(const char *name, ASTNode *first, ASTNode *last, ASTNode *body);
 ASTNode *append_statement(ASTNode *list, ASTNode *stmt);   /* list may be NULL */
 
 /* records where the construct starts; returns node */
@@ -67,6 +75,7 @@ void free_ast(ASTNode *node);
 /* evaluation / execution */
 Value eval_ast(const ASTNode *node);                /* value of an expression */
 int  eval_condition_ast(const ASTNode *cond, int *ok);
+void exec_for(const ASTNode *node);
 void exec_ast(const ASTNode *node);                 /* runs node and its ->next chain */
 
 #endif

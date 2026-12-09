@@ -15,6 +15,8 @@ typedef struct {
     char type[MAX_TYPE_LENGTH];
     bool constant;
     int size;       /* 0 = scalar, N > 0 = array of N elements */
+    int rows;       /* matrix rows; 0 for scalar and vector */
+    int cols;       /* matrix columns; 0 for scalar and vector */
     Value value;    /* scalar value (for a string, value.s == text) */
     char *text;     /* owned copy of a string variable's text   */
     Value *cells;   /* array storage (NULL for scalars)         */

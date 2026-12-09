@@ -87,7 +87,7 @@ static int check_array_ref(const char *name, const ASTNode *idx,
     if (i < 0) {
         sem_error(line, col, "tableau '%s' non declare", name);
         ok = 0;
-    } else if (symbols[i].size == 0) {
+    } else if (symbols[i].size == 0 || symbols[i].rows > 0) {
         sem_error(line, col, "'%s' n'est pas un tableau", name);
         ok = 0;
     }
@@ -109,6 +109,23 @@ static int check_array_ref(const char *name, const ASTNode *idx,
     if (ok)
         type_from_name(symbols[i].type, type);
     return ok;
+}
+
+int check_matrix(const ASTNode *n, ValueType *element_type)
+{
+    int i = lookupSymbol(n->name);
+    ValueType rt, ct;
+    if (i < 0 || symbols[i].rows <= 0) {
+        sem_error(n->line, n->col, "'%s' n'est pas une matrice declaree", n->name);
+        return 0;
+    }
+    if (!check_expr(n->left, &rt) || !check_expr(n->right, &ct)) return 0;
+    if (rt != VT_INT || ct != VT_INT) {
+        sem_error(n->line, n->col, "les indices de matrice doivent etre des entiers");
+        return 0;
+    }
+    type_from_name(symbols[i].type, element_type);
+    return 1;
 }
 
 /* ---------- expressions ---------- */
@@ -143,6 +160,9 @@ int check_expr(const ASTNode *n, ValueType *t)
 
         case NODE_ARRAY_ACCESS:
             return check_array_ref(n->name, n->left, n->line, n->col, t);
+
+        case NODE_MATRIX_ACCESS:
+            return check_matrix(n, t);
 
         case NODE_OPERATION:
             okl = check_expr(n->left, &lt);
@@ -243,11 +263,25 @@ void check_array_assignment(const ASTNode *n)
                   value_type_name(vt), value_type_name(et), n->name);
 }
 
+void check_matrix_assignment(const ASTNode *n)
+{
+    ValueType et, vt;
+    ASTNode probe = *n;
+    probe.left = n->right;
+    probe.right = n->other;
+    if (!check_matrix(&probe, &et)) return;
+    if (check_expr(n->left, &vt) && !assignable(et, vt))
+        sem_error(n->line, n->col, "type incompatible pour l'affectation a la matrice '%s'", n->name);
+}
+
 void check_write(const ASTNode *n)
 {
     const char *p;
     char spec = 0;
-    int i = lookupSymbol(n->name);
+    int i;
+
+    if (n->name == NULL) return; /* Write("literal"); */
+    i = lookupSymbol(n->name);
 
     if (i < 0) {
         sem_error(n->line2, n->col2, "variable '%s' non declaree", n->name);
@@ -260,13 +294,13 @@ void check_write(const ASTNode *n)
     }
 
     for (p = n->data_type; *p; p++) {
-        if (p[0] == '%' && (p[1] == 'd' || p[1] == 's')) {
+        if (p[0] == '%' && (p[1] == 'd' || p[1] == 's' || p[1] == 'f' || p[1] == 'v')) {
             spec = p[1];
             break;
         }
     }
     if (spec == 0) {
-        sem_error(n->line, n->col, "write exige un format %%d ou %%s");
+        sem_error(n->line, n->col, "write exige un format %%d, %%f, %%s ou %%v");
         return;
     }
 
@@ -281,5 +315,43 @@ void check_write(const ASTNode *n)
             sem_error(n->line, n->col,
                       "incompatibilite de types: le format %%s ne convient pas a '%s' (%s)",
                       n->name, symbols[i].type);
+        else if (spec == 'f' && strcmp(symbols[i].type, "int") != 0 &&
+                 strcmp(symbols[i].type, "float") != 0)
+            sem_error(n->line, n->col, "le format %%f exige une valeur numerique");
     }
+}
+
+void check_read(const ASTNode *n)
+{
+    int i = lookupSymbol(n->name);
+    if (i < 0) {
+        sem_error(n->line, n->col, "variable '%s' non declaree dans Read", n->name);
+        return;
+    }
+    if (symbols[i].constant || symbols[i].size > 0)
+        sem_error(n->line, n->col, "Read exige une variable modifiable scalaire: '%s'", n->name);
+}
+
+void check_for(const ASTNode *n)
+{
+    int i = lookupSymbol(n->name);
+    ValueType a, b, target;
+    int oka = check_expr(n->left, &a);
+    int okb = check_expr(n->right, &b);
+
+    if (i < 0) {
+        sem_error(n->line, n->col, "variable de boucle '%s' non declaree", n->name);
+        return;
+    }
+    if (symbols[i].constant || symbols[i].size > 0) {
+        sem_error(n->line, n->col, "variable de boucle '%s' doit etre modifiable", n->name);
+        return;
+    }
+    type_from_name(symbols[i].type, &target);
+    if (target != VT_INT)
+        sem_error(n->line, n->col, "variable de boucle '%s' doit etre de type int", n->name);
+    if (oka && a != VT_INT)
+        sem_error(n->left->line, n->left->col, "borne de boucle doit etre de type int");
+    if (okb && b != VT_INT)
+        sem_error(n->right->line, n->right->col, "borne de boucle doit etre de type int");
 }

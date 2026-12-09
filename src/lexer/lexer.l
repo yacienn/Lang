@@ -49,6 +49,16 @@ static void lex_error(int line, int column)
     printf("erreur lexicale a la ligne %d et a la colonne %d\n", line, column);
     lex_errors++;
 }
+
+static char *unquote(size_t open_bytes, size_t close_bytes)
+{
+    size_t n = (size_t)yyleng - open_bytes - close_bytes;
+    char *s = malloc(n + 1);
+    if (!s) return NULL;
+    memcpy(s, yytext + open_bytes, n);
+    s[n] = '\0';
+    return s;
+}
 %}
 
 lettre   [a-zA-Z]
@@ -58,26 +68,37 @@ entier   {chiffre}+
 decimal  {chiffre}+"."{chiffre}+
 
 IDF      {lettre}({lettre}|{chiffre}|_)*
-TYPE     (int|float|string|bool)
+TYPE     (int|integer|float|real|string|bool|boolean)
 CST      ({decimal}|{entier})
 
 %%
 
-"Begin"          { return BEGIN_PROG; }
-"End"            { return END_PROG; }
+"Begin"|"BEGIN"|"begin" { return BEGIN_PROG; }
+"End"|"END"|"end" { return END_PROG; }
 "const"          { return CONSTENT; }
+"Algorithme"|"Algorith"|"Algorithm" { return ALGORITHM; }
+"Var"|"var"      { return VAR; }
 "if"             { return IF; }
+"then"|"Then"    { return THEN; }
 "else"           { return ELSE; }
 "while"          { return WHILE; }
+"for"|"For"      { return FOR; }
+"to"|"To"        { return TO; }
+"do"|"Do"        { return DO; }
 "Import"         { return IMPORT; }
 "BIBSI.io"       { return LIBRARY; }
-"write"          { return WRITE; }
+"write"|"Write"  { return WRITE; }
+"read"|"Read"    { return READ; }
 "true"|"TRUE"    { return BOOL_TRUE; }
 "false"|"FALSE"  { return BOOL_FALSE; }
 
-\"[^\"\n]*\" {
-    yytext[yyleng - 1] = '\0';
-    yylval.str = strdup(yytext + 1);
+\"[^\"\n]*\"|\'[^\'\n]*\' {
+    yylval.str = unquote(1, 1);
+    return STR;
+}
+
+“[^”\n]*”|‘[^’\n]*’ {
+    yylval.str = unquote(3, 3);
     return STR;
 }
 
@@ -108,6 +129,7 @@ CST      ({decimal}|{entier})
 "/" { return DIV; }
 
 "==" { return EQ; }
+"="  { return EQ; }
 "!=" { return NE; }
 ">=" { return GE; }
 "<=" { return LE; }
@@ -118,7 +140,9 @@ CST      ({decimal}|{entier})
 "||" { return OR; }
 "!"  { return NOT; }
 
-":="  { return EQUAL; }
+"<-"  { return ASSIGN; }
+"←"   { return ASSIGN; }
+":="  { return ASSIGN; }
 
 ";"  { return PVG; }
 "("  { return LPAREN; }
@@ -128,6 +152,8 @@ CST      ({decimal}|{entier})
 "["  { return LBRACKET; }
 "]"  { return RBRACKET; }
 ","  { return COMMA; }
+":"  { return COLON; }
+"."  { return DOT; }
 
 "//".* { }
 

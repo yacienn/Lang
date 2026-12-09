@@ -118,3 +118,25 @@ void declare_array(const char *type, const char *name, const char *size_text,
     if (insertSymbol(type, name, false, NULL, size))
         printf("Array declaration correct! %s %s[%d]\n", type, name, size);
 }
+
+void declare_matrix(const char *type, const char *name, const char *rows_text,
+                    const char *cols_text, int line, int col)
+{
+    int rows = atoi(rows_text), cols = atoi(cols_text);
+    ValueType t;
+    if (!can_declare(name, line, col)) return;
+    if (!type_from_name(type, &t) || (t != VT_INT && t != VT_FLOAT)) {
+        sem_error(line, col, "la matrice '%s' doit etre de type int ou float", name);
+        return;
+    }
+    if (rows <= 0 || cols <= 0 || rows > 100000 / cols) {
+        sem_error(line, col, "dimensions invalides pour la matrice '%s'", name);
+        return;
+    }
+    if (insertSymbol(type, name, false, NULL, rows * cols)) {
+        int i = lookupSymbol(name);
+        symbols[i].rows = rows;
+        symbols[i].cols = cols;
+        printf("Matrix declaration correct! %s %s[%d,%d]\n", type, name, rows, cols);
+    }
+}
