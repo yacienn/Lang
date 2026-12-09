@@ -1,5 +1,6 @@
 Import BIBSI.io;
 int Age := 5, Tab[3];
+const int A := 3 ;
 float Pi := 3.5;
 Begin
 Age := Age + 2;
