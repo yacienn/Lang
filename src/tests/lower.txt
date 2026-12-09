@@ -1,0 +1,4 @@
+int app, rest20;
+Begin
+app := 1;
+End

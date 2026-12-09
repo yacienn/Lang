@@ -1,0 +1,5 @@
+int A;
+Begin
+A := 0;
+while (A < 3) { Nope := A + 1; A := A + 1; }
+End

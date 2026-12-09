@@ -119,7 +119,7 @@ CST      ({decimal}|{entier})
 "!"  { return NOT; }
 
 ":="  { return EQUAL; }
-"="   { return DECL_EQUAL; }
+
 ";"  { return PVG; }
 "("  { return LPAREN; }
 ")"  { return RPAREN; }

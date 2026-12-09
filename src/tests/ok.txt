@@ -1,0 +1,12 @@
+Import BIBSI.io;
+int Age := 5, Tab[3];
+float Pi := 3.5;
+const int Max := 10;
+string Msg := "hi";
+Begin
+Age := Age + 2;
+Tab[1] := Age * 2;
+Pi := Age;
+while (Age < 9) { Age := Age + 1; }
+if (Age == 9) { write("age %d", Age); } else { write("bad %d", Age); }
+End

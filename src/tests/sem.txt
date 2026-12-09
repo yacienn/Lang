@@ -1,0 +1,24 @@
+int A, Tab[3];
+float F;
+string S := "x";
+const int K := 4;
+bool B := true;
+Begin
+Z := 1;
+A := S;
+K := 2;
+F := A + S;
+Tab[5] := 1;
+Tab[1.5] := 1;
+A := 10 / 0;
+if (A == S) { Q := 1; }
+while (A < S) { B := 3; Y := 1; }
+if (S > S) { A := 1; }
+write("%d", S);
+write("%s", A);
+write("nothing", A);
+write("%d", Nope);
+Tab := 1;
+A := Tab;
+int A;
+End

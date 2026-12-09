@@ -59,7 +59,7 @@ static ASTNode *make_cond(CondOp op, ASTNode *l, ASTNode *r, int line, int col)
 %token IMPORT LIBRARY WRITE
 %token PLUS MINUS MUL DIV
 %token BOOL_TRUE BOOL_FALSE
-%token CONSTENT EQUAL DECL_EQUAL PVG COMMA
+%token CONSTENT EQUAL PVG COMMA
 %token BEGIN_PROG END_PROG
 %token IF ELSE WHILE
 %token EQ NE GE LE GT LT
@@ -120,7 +120,7 @@ declaration
           current_type = NULL;
       }
 
-    | CONSTENT TYPE IDF DECL_EQUAL aexpr PVG
+    | CONSTENT TYPE IDF EQUAL aexpr PVG
       {
           declare_from_expr($2, $3, $5, 1, @3.first_line, @3.first_column);
           free_ast($5);
@@ -141,7 +141,7 @@ decl_item
           free($1);
       }
 
-    | IDF DECL_EQUAL aexpr
+    | IDF EQUAL aexpr
       {
           declare_from_expr(current_type, $1, $3, 0, @1.first_line, @1.first_column);
           free_ast($3);

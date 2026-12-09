@@ -1,0 +1,4 @@
+int Age;
+Begin
+if (Age = 3) { }
+End
