@@ -9,21 +9,45 @@
 #include <string.h>
 #include "parser.tab.h"
 
-int nb_ligne = 1;
+int nb_ligne = 1;       /* current line   (1-based) */
+int col = 1;            /* current column (1-based) */
 int lex_errors = 0;
 
-/* Identifier rules: '_' allowed inside, but never "__" or at the end */
+static int comment_line, comment_col;   /* where the unclosed comment started */
+
+/* Position of the token being matched, read by the parser (@n) and by yyerror. */
+#define YY_USER_ACTION                              \
+    yylloc.first_line   = nb_ligne;                 \
+    yylloc.first_column = col;                      \
+    yylloc.last_line    = nb_ligne;                 \
+    yylloc.last_column  = col + yyleng - 1;         \
+    col += yyleng;
+
+#define MAX_IDF 16
+
+/* Identifier rules:
+     - at most 16 characters (checked first)
+     - starts with an UPPERCASE letter   (compile with -DIDF_ANY_START to accept any letter)
+     - '_' allowed inside, but never "__" and never at the end */
 static int valid_idf(const char *s)
 {
     size_t n = strlen(s);
 
-    if (n == 0)
+#ifndef IDF_ANY_START
+    if (!(s[0] >= 'A' && s[0] <= 'Z'))
         return 0;
+#endif
 
     if (s[n - 1] == '_')
         return 0;
 
     return strstr(s, "__") == NULL;
+}
+
+static void lex_error(int line, int column)
+{
+    printf("erreur lexicale a la ligne %d et a la colonne %d\n", line, column);
+    lex_errors++;
 }
 %}
 
@@ -39,64 +63,49 @@ CST      ({decimal}|{entier})
 
 %%
 
-/* ==========================================
-   KEYWORDS
-   ========================================== */
-
 "Begin"|"Bigin"  { return BEGIN_PROG; }
 "End"            { return END_PROG; }
 "const"          { return CONSTENT; }
 "if"             { return IF; }
 "else"           { return ELSE; }
 "while"          { return WHILE; }
+"Import"         { return IMPORT; }
+"BIBSI.io"       { return LIBRARY; }
+"write"          { return WRITE; }
+"true"|"TRUE"    { return BOOL_TRUE; }
+"false"|"FALSE"  { return BOOL_FALSE; }
 
-/* ==========================================
-   TYPES
-   ========================================== */
+\"[^\"\n]*\" {
+    yytext[yyleng - 1] = '\0';
+    yylval.str = strdup(yytext + 1);
+    return STR;
+}
 
 {TYPE} {
     yylval.str = strdup(yytext);
     return TYPE;
 }
 
-/* ==========================================
-   IDENTIFIERS
-   ========================================== */
-
 {IDF} {
-    if (!valid_idf(yytext)) {
-        printf("Lexical errorr at line %d: invalid identifier '%s' "
-               "(no \"__\" and no '_' at the end)\n",
-               nb_ligne, yytext);
-
+    if (yyleng > MAX_IDF) {
+        printf("erreur lexicale idf exceeds %d characters a la ligne %d\n", MAX_IDF, nb_ligne);
         lex_errors++;
+    } else if (!valid_idf(yytext)) {
+        lex_error(yylloc.first_line, yylloc.first_column);
     }
-
     yylval.str = strdup(yytext);
     return IDF;
 }
-
-/* ==========================================
-   CONSTANTS
-   ========================================== */
 
 {CST} {
     yylval.str = strdup(yytext);
     return CST;
 }
 
-/* ==========================================
-   ARITHMETIC OPERATORS
-   ========================================== */
-
-[+\-*/] {
-    yylval.str = strdup(yytext);
-    return OPERATION;
-}
-
-/* ==========================================
-   COMPARISON OPERATORS
- */
+"+" { return PLUS; }
+"-" { return MINUS; }
+"*" { return MUL; }
+"/" { return DIV; }
 
 "==" { return EQ; }
 "!=" { return NE; }
@@ -105,19 +114,12 @@ CST      ({decimal}|{entier})
 ">"  { return GT; }
 "<"  { return LT; }
 
-/*
-   LOGICAL OPERATORS
- */
-
 "&&" { return AND; }
 "||" { return OR; }
 "!"  { return NOT; }
 
-/*
-   ASSIGNMENT AND PUNCTUATION
- */
-
-"="  { return EQUAL; }
+":="  { return EQUAL; }
+"="   { return DECL_EQUAL; }
 ";"  { return PVG; }
 "("  { return LPAREN; }
 ")"  { return RPAREN; }
@@ -127,67 +129,30 @@ CST      ({decimal}|{entier})
 "]"  { return RBRACKET; }
 ","  { return COMMA; }
 
-/*
-   COMMENTS
- */
+"//".* { }
 
-/* Single-line comment */
-"//".* {
-    /* Ignore comment */
-}
-
-/* Start multiline comment */
-"/*" {
-    BEGIN(COMMENT);
-}
-
-/* End multiline comment */
-<COMMENT>"*/" {
-    BEGIN(INITIAL);
-}
-
-/* Count lines inside multiline comments */
-<COMMENT>\n {
-    nb_ligne++;
-}
-
-/* Ignore multiline comment content */
-<COMMENT>. {
-    /* Ignore */
-}
-
-/* Detect unclosed multiline comment */
+"/*" { comment_line = yylloc.first_line; comment_col = yylloc.first_column; BEGIN(COMMENT); }
+<COMMENT>"*/" { BEGIN(INITIAL); }
+<COMMENT>\n { nb_ligne++; col = 1; }
+<COMMENT>. { }
 <COMMENT><<EOF>> {
-    printf("Lexical error at line %d: unclosed multiline comment\n",
-           nb_ligne);
-
-    lex_errors++;
-
+    lex_error(comment_line, comment_col);       /* unclosed comment: where it started */
     BEGIN(INITIAL);
+    yylloc.first_line = yylloc.last_line = nb_ligne;
+    yylloc.first_column = yylloc.last_column = col;
     return 0;
 }
 
-/*
-   -----------------------WHITESPACE AND NEWLINES
- */
+[ \t\r]+ { }
 
-[ \t\r]+ {
-    /* Ignore whitespace */
+\n { nb_ligne++; col = 1; }
+
+<INITIAL><<EOF>> {
+    yylloc.first_line = yylloc.last_line = nb_ligne;      /* for "syntax error at end of file" */
+    yylloc.first_column = yylloc.last_column = col;
+    yyterminate();
 }
 
-\n {
-    nb_ligne++;
-}
-
-/*
-  --------------------- UNKNOWN CHARACTERS
- */
-
-. {
-    printf("Lexical error at line %d: %s\n",
-           nb_ligne, yytext);
-
-    lex_errors++;
-}
+. { lex_error(yylloc.first_line, yylloc.first_column); }
 
 %%

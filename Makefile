@@ -1,29 +1,23 @@
+# make            -> ./compiler
+# make IDF=any    -> identifiers may start with any letter (see lexer.l)
 CC      = gcc
-CFLAGS  = -Wall -Wextra -g
-DIRS    = assignment ast condition declaration expression lexer loop main \
-          operations parser symbol
-INCLUDES = $(addprefix -I,$(DIRS)) -I.
-vpath %.c $(DIRS)
-vpath %.h $(DIRS)
+INC     = -Ibuild -Iast -Icondition -Iexpression -Ideclaration -Iassignment \
+          -Iloop -Ioperations -Isymbol -Isemantic -Ierrors
+CFLAGS  = -Wall -Wextra -g $(INC) $(if $(filter any,$(IDF)),-DIDF_ANY_START,)
+SRCS    = $(wildcard ast/*.c condition/*.c expression/*.c declaration/*.c assignment/*.c \
+            loop/*.c operations/*.c symbol/*.c semantic/*.c errors/*.c main/*.c)
 
-OBJS = parser.tab.o lex.yy.o main.o ast.o loop.o symbol.o expression.o \
-       operations.o declaration.o assignment.o condition.o
+compiler: build/parser.tab.c build/lex.yy.c $(SRCS)
+	$(CC) $(CFLAGS) -Wno-unused-function -o $@ build/parser.tab.c build/lex.yy.c $(SRCS)
 
-compiler: $(OBJS)
-	$(CC) $(CFLAGS) -o $@ $(OBJS)
+build/parser.tab.c build/parser.tab.h: parser/parser.y | build
+	bison -d -o build/parser.tab.c $<
 
-# generated files are written to the current directory (src/)
-parser.tab.c parser.tab.h: parser/parser.y
-	bison -d $<
+build/lex.yy.c: lexer/lexer.l build/parser.tab.h | build
+	flex -o $@ $<
 
-lex.yy.c: lexer/lexer.l parser.tab.h
-	flex $<
-
-%.o: %.c
-	$(CC) $(CFLAGS) $(INCLUDES) -c $<
-
-lex.yy.o: lex.yy.c parser.tab.h
-parser.tab.o: parser.tab.c ast.h
+build:
+	mkdir -p build
 
 clean:
-	rm -f compiler *.o lex.yy.c parser.tab.c parser.tab.h
+	rm -rf build compiler

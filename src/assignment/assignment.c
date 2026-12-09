@@ -1,50 +1,43 @@
 #include <stdio.h>
 #include "symbol.h"
-#include "expression.h"
+#include "errors.h"
 #include "assignment.h"
 
-void assign_variable(const char *name, int value)
+void assign_variable(const char *name, Value value, int line, int col)
 {
     int index = lookupSymbol(name);
+    Value v;
+    char text[64];
 
-    if (index == -1) {
-        printf("Semantic Error: Variable '%s' is not declared!\n", name);
-    }
-    else if (symbols[index].constant) {
-        printf("Semantic Error: Cannot modify constant '%s'!\n", name);
-    }
-    else if (symbols[index].size > 0) {
-        printf("Semantic Error: '%s' is an array, use %s[index]!\n", name, name);
-    }
-    else if (expression_valid) {
-        symbols[index].value = value;
-        printf("Assignment correct! New value = %d\n", value);
+    if (index == -1 || symbols[index].constant || symbols[index].size > 0 ||
+        !convertValue(symbols[index].type, value, &v)) {      /* defensive */
+        rt_error(line, col, "affectation invalide a '%s'", name);
+        return;
     }
 
-    expression_valid = 1;
+    storeScalar(&symbols[index], v);
+    valueToString(symbols[index].value, text, sizeof text);
+    printf("Assignment correct! New value = %s\n", text);
 }
 
-void assign_array_element(const char *name, int idx, int value)
+void assign_array_element(const char *name, Value idxv, Value value, int line, int col)
 {
     int index = lookupSymbol(name);
+    Value v;
+    char text[64];
 
-    if (index == -1) {
-        printf("Semantic Error: Array '%s' is not declared!\n", name);
+    if (index == -1 || symbols[index].size == 0 || idxv.type != VT_INT ||
+        !convertValue(symbols[index].type, value, &v)) {      /* defensive */
+        rt_error(line, col, "affectation invalide au tableau '%s'", name);
+        return;
     }
-    else if (symbols[index].size == 0) {
-        printf("Semantic Error: '%s' is not an array!\n", name);
-    }
-    else if (!expression_valid) {
-        /* an error was already reported while evaluating the index / value */
-    }
-    else if (idx < 0 || idx >= symbols[index].size) {
-        printf("Semantic Error: index %d out of bounds for array '%s' (size %d)!\n",
-               idx, name, symbols[index].size);
-    }
-    else {
-        symbols[index].cells[idx] = value;
-        printf("Assignment correct! %s[%d] = %d\n", name, idx, value);
+    if (idxv.i < 0 || idxv.i >= symbols[index].size) {
+        rt_error(line, col, "index %d hors limites pour le tableau '%s' (taille %d)",
+                 idxv.i, name, symbols[index].size);
+        return;
     }
 
-    expression_valid = 1;
+    symbols[index].cells[idxv.i] = v;
+    valueToString(v, text, sizeof text);
+    printf("Assignment correct! %s[%d] = %s\n", name, idxv.i, text);
 }

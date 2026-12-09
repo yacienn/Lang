@@ -1,24 +1,40 @@
 #include <stdio.h>
+#include <string.h>
 #include "symbol.h"
+#include "errors.h"
+#include "ast.h"
+#include "parser.tab.h"      /* yylloc */
 
-extern int nb_ligne;   /* defined in lexer.l */
-extern int lex_errors; /* defined in lexer.l */
+extern int lex_errors;       /* defined in lexer.l */
 extern FILE *yyin;
 int yyparse(void);
 
+int check_only = 0;          /* --check : analyse only, never execute */
+
+/* The lookahead token is the one the parser could not accept: yylloc is its position. */
 void yyerror(const char *s)
 {
-    printf("Syntax Error at line %d: %s\n", nb_ligne, s);
+    (void)s;
+    printf("erreur syntaxique a la ligne %d et a la colonne %d\n",
+           yylloc.first_line, yylloc.first_column);
 }
 
 int main(int argc, char **argv)
 {
     int status;
+    const char *file = NULL;
 
-    if (argc > 1) {
-        yyin = fopen(argv[1], "r");
+    for (int i = 1; i < argc; i++) {
+        if (strcmp(argv[i], "--check") == 0 || strcmp(argv[i], "-c") == 0)
+            check_only = 1;
+        else
+            file = argv[i];
+    }
+
+    if (file != NULL) {
+        yyin = fopen(file, "r");
         if (yyin == NULL) {
-            perror(argv[1]);
+            perror(file);
             return 1;
         }
     } else {
@@ -28,10 +44,10 @@ int main(int argc, char **argv)
     status = yyparse();
     displaySymbolTable();
 
-    if (status == 0 && lex_errors == 0)
+    if (status == 0 && lex_errors == 0 && sem_errors == 0 && !rt_failed)
         printf("Compilation finished.\n");
     else
         printf("Compilation failed.\n");
 
-    return status;
+    return (status == 0 && lex_errors == 0 && sem_errors == 0 && !rt_failed) ? 0 : 1;
 }

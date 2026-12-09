@@ -1,7 +1,10 @@
 #ifndef ASSIGNMENT_H
 #define ASSIGNMENT_H
 
-void assign_variable(const char *name, int value);
-void assign_array_element(const char *name, int index, int value);
+#include "value.h"
+
+/* Targets and types were checked at parse time. */
+void assign_variable(const char *name, Value value, int line, int col);
+void assign_array_element(const char *name, Value index, Value value, int line, int col);
 
 #endif

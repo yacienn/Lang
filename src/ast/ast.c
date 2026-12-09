@@ -7,6 +7,7 @@
 #include "declaration.h"
 #include "assignment.h"
 #include "loop.h"
+#include "errors.h"
 
 static char *copy_str(const char *s)
 {
@@ -28,6 +29,27 @@ ASTNode *create_number(int value)
 {
     ASTNode *node = new_node(NODE_NUMBER);
     if (node) node->value = value;
+    return node;
+}
+
+ASTNode *create_float(double value)
+{
+    ASTNode *node = new_node(NODE_FLOAT);
+    if (node) node->fvalue = value;
+    return node;
+}
+
+ASTNode *create_bool(int value)
+{
+    ASTNode *node = new_node(NODE_BOOL);
+    if (node) node->value = value ? 1 : 0;
+    return node;
+}
+
+ASTNode *create_string(const char *text)
+{
+    ASTNode *node = new_node(NODE_STRING);
+    if (node) node->name = copy_str(text);
     return node;
 }
 
@@ -102,6 +124,16 @@ ASTNode *create_array_assignment(const char *name, ASTNode *index, ASTNode *expr
     return node;
 }
 
+ASTNode *create_write(const char *format, const char *name)
+{
+    ASTNode *node = new_node(NODE_WRITE);
+    if (node) {
+        node->data_type = copy_str(format);   /* format string */
+        node->name = copy_str(name);          /* identifier to display */
+    }
+    return node;
+}
+
 ASTNode *create_if(ASTNode *cond, ASTNode *then_body, ASTNode *else_body)
 {
     ASTNode *node = new_node(NODE_IF);
@@ -150,76 +182,147 @@ void free_ast(ASTNode *node)
     }
 }
 
-/* ---------------- evaluation ---------------- */
-
-int eval_ast(const ASTNode *node)
+ASTNode *set_pos(ASTNode *node, int line, int col)
 {
-    char op[2] = {0, 0};
-    int x, y;
+    if (node) {
+        node->line = line;
+        node->col = col;
+    }
+    return node;
+}
+
+/* ---------------- evaluation ----------------
+   Declarations and types were already checked while parsing (semantic.c).
+   What remains here can only fail on run-time values (x / y with y == 0,
+   a[i] with i out of range): the error is printed once and execution stops. */
+
+Value eval_ast(const ASTNode *node)
+{
+    Value x, y;
 
     switch (node->type) {
         case NODE_NUMBER:
-            return node->value;
+            return make_int(node->value);
+
+        case NODE_FLOAT:
+            return make_float(node->fvalue);
+
+        case NODE_BOOL:
+            return make_bool(node->value);
+
+        case NODE_STRING:
+            return make_string(node->name);
 
         case NODE_VARIABLE:
-            return operand_from_idf(node->name);
+            return operand_from_idf(node->name, node->line, node->col);
 
         case NODE_ARRAY_ACCESS:
             x = eval_ast(node->left);
-            return operand_from_array(node->name, x);
+            if (rt_failed)
+                return make_int(0);
+            return operand_from_array(node->name, x, node->line, node->col);
 
         case NODE_OPERATION:
             x = eval_ast(node->left);
             y = eval_ast(node->right);
-            op[0] = (char)node->value;
-            return compute_expression(x, op, y);
+            if (rt_failed)
+                return make_int(0);
+            return compute_expression(x, (char)node->value, y, node->line, node->col);
 
         default:
-            return 0;
+            return make_int(0);
     }
 }
 
-/* returns the comparison result; *ok = 0 if an operand had a semantic error */
+/* returns the comparison result; *ok = 0 if evaluation failed */
 int eval_condition_ast(const ASTNode *cond, int *ok)
 {
-    int x = eval_ast(cond->left);
-    int y = eval_ast(cond->right);
+    Value x = eval_ast(cond->left);
+    Value y = eval_ast(cond->right);
+    int result = 0;
 
-    if (!expression_valid) {
-        expression_valid = 1;
-        *ok = 0;
-        return 0;
-    }
+    if (!rt_failed)
+        result = evaluate_condition(x, (CondOp)cond->value, y, cond->line, cond->col);
 
-    *ok = 1;
-    return evaluate_condition(x, (CondOp)cond->value, y);
+    *ok = !rt_failed;
+    return *ok ? result : 0;
 }
 
 /* ---------------- execution ---------------- */
+
+/* write("text %d text", idf);   %d -> number, %s -> string */
+static void exec_write(const ASTNode *node)
+{
+    const char *fmt = node->data_type;
+    const char *p;
+    char spec = 0;
+    int index = lookupSymbol(node->name);
+    int is_string;
+    char text[64];
+
+    if (index == -1 || symbols[index].size > 0) {
+        rt_error(node->line2, node->col2, "variable '%s' invalide dans write", node->name);
+        return;
+    }
+
+    for (p = fmt; *p; p++) {
+        if (p[0] == '%' && (p[1] == 'd' || p[1] == 's')) {
+            spec = p[1];
+            break;
+        }
+    }
+
+    is_string = (symbols[index].value.type == VT_STRING);
+    valueToString(symbols[index].value, text, sizeof text);
+
+    for (p = fmt; *p; p++) {
+        if (spec && p[0] == '%' && p[1] == spec) {
+            if (is_string)
+                fputs(symbols[index].value.s, stdout);
+            else
+                fputs(text, stdout);
+            p++;                              /* skip the d / s */
+        } else if (p[0] == '\\' && p[1] == 'n') {
+            putchar('\n');
+            p++;
+        } else {
+            putchar(*p);
+        }
+    }
+    putchar('\n');
+}
 
 void exec_ast(const ASTNode *node)
 {
     int ok, result;
 
-    for (; node != NULL; node = node->next) {
+    for (; node != NULL && !rt_failed; node = node->next) {
         switch (node->type) {
 
-            case NODE_DECLARATION:
-                declare_variable(node->data_type, node->name, eval_ast(node->left));
+            case NODE_DECLARATION: {
+                Value v = eval_ast(node->left);
+                declare_variable(node->data_type, node->name, &v, node->line, node->col);
                 break;
+            }
 
-            case NODE_CONST_DECLARATION:
-                declare_constant(node->data_type, node->name, eval_ast(node->left));
+            case NODE_CONST_DECLARATION: {
+                Value v = eval_ast(node->left);
+                declare_constant(node->data_type, node->name, &v, node->line, node->col);
                 break;
+            }
 
-            case NODE_ASSIGNMENT:
-                assign_variable(node->name, eval_ast(node->left));
+            case NODE_ASSIGNMENT: {
+                Value v = eval_ast(node->left);
+                if (!rt_failed)
+                    assign_variable(node->name, v, node->line, node->col);
                 break;
+            }
 
             case NODE_ARRAY_ASSIGN: {
-                int idx = eval_ast(node->other);
-                int val = eval_ast(node->left);
-                assign_array_element(node->name, idx, val);
+                Value idx = eval_ast(node->other);
+                Value val = eval_ast(node->left);
+                if (!rt_failed)
+                    assign_array_element(node->name, idx, val, node->line, node->col);
                 break;
             }
 
@@ -235,6 +338,10 @@ void exec_ast(const ASTNode *node)
 
             case NODE_WHILE:
                 exec_while(node);
+                break;
+
+            case NODE_WRITE:
+                exec_write(node);
                 break;
 
             default:

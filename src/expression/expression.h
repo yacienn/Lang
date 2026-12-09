@@ -1,12 +1,15 @@
 #ifndef EXPRESSION_H
 #define EXPRESSION_H
 
-/* Becomes 0 when the expression being parsed has a semantic error. */
-extern int expression_valid;
+#include "value.h"
 
-int operand_from_const(const char *text);
-int operand_from_idf(const char *name);
-int operand_from_array(const char *name, int index);
-int compute_expression(int x, const char *op, int y);
+/* "12" / "3.5" -> int or float value, optionally negated */
+Value operand_from_const(const char *text, int negative);
+
+/* Evaluation helpers. Types and declarations were checked at parse time;
+   line/col are only used for the rare run-time errors. */
+Value operand_from_idf(const char *name, int line, int col);
+Value operand_from_array(const char *name, Value index, int line, int col);
+Value compute_expression(Value x, char op, Value y, int line, int col);
 
 #endif

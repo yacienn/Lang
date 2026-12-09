@@ -2,46 +2,116 @@
 #include <stdlib.h>
 #include <string.h>
 #include "symbol.h"
-#include "expression.h"
+#include "errors.h"
+#include "semantic.h"
 #include "declaration.h"
 
-static void declare(const char *type, const char *name, bool is_const, int value)
+/* false (after reporting) if `name` cannot be added to the symbol table */
+static int can_declare(const char *name, int line, int col)
 {
-    if (expression_valid && insertSymbol(type, name, is_const, &value, 0)) {
-        printf("%s declaration correct! Value = %d\n",
-               is_const ? "Constant" : "Variable", value);
+    if (lookupSymbol(name) != -1) {
+        sem_error(line, col, "double declaration de '%s'", name);
+        return 0;
     }
-    expression_valid = 1;
+    if (symbolCount >= MAX_SYMBOLS) {
+        sem_error(line, col, "table des symboles pleine");
+        return 0;
+    }
+    return 1;
 }
 
-void declare_variable(const char *type, const char *name, int value)
+static void declare(const char *type, const char *name, int is_const,
+                    const Value *init, int line, int col)
 {
-    declare(type, name, false, value);
+    Value v;
+    char text[64];
+
+    if (!can_declare(name, line, col))
+        return;
+
+    if (init != NULL) {
+        if (!convertValue(type, *init, &v)) {
+            sem_error(line, col,
+                      "incompatibilite de types: impossible d'initialiser %s '%s' "
+                      "avec une valeur de type %s",
+                      type, name, value_type_name(init->type));
+            return;
+        }
+        if (!insertSymbol(type, name, is_const, &v, 0))
+            return;
+    } else {
+        if (!insertSymbol(type, name, is_const, NULL, 0))
+            return;
+    }
+
+    valueToString(symbols[lookupSymbol(name)].value, text, sizeof text);
+    printf("%s declaration correct! Value = %s\n",
+           is_const ? "Constant" : "Variable", text);
 }
 
-void declare_constant(const char *type, const char *name, int value)
+void declare_variable(const char *type, const char *name, const Value *init, int line, int col)
 {
-    declare(type, name, true, value);
+    declare(type, name, 0, init, line, col);
 }
 
-void declare_array(const char *type, const char *name, const char *size_text)
+void declare_constant(const char *type, const char *name, const Value *init, int line, int col)
+{
+    declare(type, name, 1, init, line, col);
+}
+
+void declare_from_expr(const char *type, const char *name, const ASTNode *expr,
+                       int is_const, int line, int col)
+{
+    ValueType et;
+    Value v;
+
+    if (!check_expr(expr, &et)) {        /* error already reported once */
+        /* still record the name so later uses do not report "non declaree" */
+        if (lookupSymbol(name) == -1 && symbolCount < MAX_SYMBOLS)
+            insertSymbol(type, name, is_const, NULL, 0);
+        else if (lookupSymbol(name) != -1)
+            sem_error(line, col, "double declaration de '%s'", name);
+        return;
+    }
+
+    eval_static = 1;                     /* a failing evaluation is a semantic error here */
+    v = eval_ast(expr);
+    eval_static = 0;
+
+    if (rt_failed) {                     /* reported by rt_error */
+        rt_failed = 0;
+        if (lookupSymbol(name) == -1 && symbolCount < MAX_SYMBOLS)
+            insertSymbol(type, name, is_const, NULL, 0);
+        return;
+    }
+
+    declare(type, name, is_const, &v, line, col);
+}
+
+void declare_array(const char *type, const char *name, const char *size_text,
+                   int line, int col, int size_line, int size_col)
 {
     int size;
+    ValueType t;
 
-    if (strcmp(type, "int") != 0 && strcmp(type, "float") != 0) {
-        printf("Semantic Error: array '%s' must be of type int or float!\n", name);
+    if (!can_declare(name, line, col))
+        return;
+
+    if (!type_from_name(type, &t) || (t != VT_INT && t != VT_FLOAT)) {
+        sem_error(line, col, "le tableau '%s' doit etre de type int ou float", name);
         return;
     }
 
     if (strchr(size_text, '.') != NULL) {
-        printf("Semantic Error: size of array '%s' must be an integer constant!\n", name);
+        sem_error(size_line, size_col,
+                  "la taille du tableau '%s' doit etre une constante entiere", name);
         return;
     }
 
     size = atoi(size_text);
     if (size <= 0) {
-        printf("Semantic Error: size of array '%s' must be strictly positive (got %d)!\n",
-               name, size);
+        sem_error(size_line, size_col,
+                  "la taille du tableau '%s' doit etre strictement positive (%d)", name, size);
         return;
     }
 
