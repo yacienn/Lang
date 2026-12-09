@@ -1,4 +1,0 @@
-int A;
-Begin
-A := ;
-End

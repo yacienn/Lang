@@ -1,7 +1,0 @@
-int A, Z, Tab[2];
-Begin
-A := 3;
-Z := 0;
-while (A > 0) { A := A - 1; Tab[A] := 5 / Z; }
-write("never %d", A);
-End

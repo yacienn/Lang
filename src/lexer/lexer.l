@@ -156,3 +156,12 @@ CST      ({decimal}|{entier})
 . { lex_error(yylloc.first_line, yylloc.first_column); }
 
 %%
+
+/* Back to the start of a new source file (line 1, column 1, no error). */
+void lexer_reset(void)
+{
+    nb_ligne = 1;
+    col = 1;
+    lex_errors = 0;
+    BEGIN(INITIAL);
+}

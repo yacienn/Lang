@@ -169,3 +169,15 @@ void displaySymbolTable(void)
     printf("=========================================================================\n");
     printf("Total symbols: %d\n\n", symbolCount);
 }
+
+void resetSymbolTable(void)
+{
+    for (int i = 0; i < symbolCount; i++)
+    {
+        free(symbols[i].text);
+        free(symbols[i].cells);
+        memset(&symbols[i], 0, sizeof symbols[i]);
+    }
+
+    symbolCount = 0;
+}

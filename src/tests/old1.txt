@@ -1,3 +1,0 @@
-int Age = 5;
-Begin
-End

@@ -27,6 +27,7 @@ extern int symbolCount;
 bool insertSymbol(const char *type, const char *name, bool constant, const Value *init, int size);
 int lookupSymbol(const char *name);
 void displaySymbolTable(void);
+void resetSymbolTable(void);   /* empties the table (used between two compilations) */
 
 /* ---- typed values ---- */
 const char *value_type_name(ValueType t);

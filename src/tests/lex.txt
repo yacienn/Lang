@@ -1,5 +1,0 @@
-int Abcdefghijklmnopq;
-int Bad__x, Trail_, lower, Good_1;
-int A#;
-Begin
-End

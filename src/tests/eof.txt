@@ -1,3 +1,0 @@
-int A;
-Begin
-A := 1;

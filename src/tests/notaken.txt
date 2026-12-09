@@ -1,5 +1,0 @@
-int A;
-Begin
-A := 1;
-if (A > 5) { Undeclared := 3; }
-End

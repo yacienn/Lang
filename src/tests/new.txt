@@ -1,7 +1,0 @@
-int Age := 5, Total;
-const int Max := 10;
-float Pi := 3.5;
-Begin
-Total := Age + Max;
-if (Age == 5) { write("age is %d", Age); }
-End

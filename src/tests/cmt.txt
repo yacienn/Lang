@@ -1,5 +1,0 @@
-int A;
-Begin
-  A := 1;
-/* never closed
-End
