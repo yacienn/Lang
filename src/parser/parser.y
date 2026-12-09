@@ -68,6 +68,7 @@ static ASTNode *make_cond(CondOp op, ASTNode *l, ASTNode *r, int line, int col)
 %token LBRACE RBRACE
 %token LBRACKET RBRACKET
 
+%type <num> imports
 %type <node> stmt_list stmt block else_part aexpr aterm afactor acond
 
 %destructor { free($$); } <str>
@@ -80,11 +81,27 @@ static ASTNode *make_cond(CondOp op, ASTNode *l, ASTNode *r, int line, int col)
    ------------------------------------------------- */
 
 program
-    : imports declarations BEGIN_PROG stmt_list END_PROG
+    : imports
       {
-          if (lex_errors == 0 && sem_errors == 0 && !check_only)
-              exec_ast($4);
-          free_ast($4);
+          /* yylloc = first token after the imports */
+          if ($1 == 0)
+              struct_error(yylloc.first_line, yylloc.first_column,
+                           "there is no library BIBSI.io");
+      }
+      declarations begin_part stmt_list END_PROG
+      {
+          if (lex_errors == 0 && sem_errors == 0 && struct_errors == 0 && !check_only)
+              exec_ast($5);
+          free_ast($5);
+      }
+    ;
+
+begin_part
+    : BEGIN_PROG
+    | %empty
+      {
+          struct_error(yylloc.first_line, yylloc.first_column,
+                       "there is no Begin");
       }
     ;
 
@@ -94,7 +111,14 @@ program
 
 imports
     : %empty
+      {
+          $$ = 0;
+      }
+
     | imports import_decl
+      {
+          $$ = $1 + 1;
+      }
     ;
 
 import_decl

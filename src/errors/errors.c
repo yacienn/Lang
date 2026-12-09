@@ -3,6 +3,7 @@
 #include "errors.h"
 
 int sem_errors = 0;
+int struct_errors = 0;
 int rt_failed = 0;
 int eval_static = 0;
 
@@ -38,4 +39,10 @@ void rt_error(int line, int col, const char *fmt, ...)
     va_end(ap);
 
     rt_failed = 1;      /* stops evaluation: the error is printed only once */
+}
+
+void struct_error(int line, int col, const char *msg)
+{
+    printf("erreur syntaxique a la ligne %d et a la colonne %d : %s\n", line, col, msg);
+    struct_errors++;
 }

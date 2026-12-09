@@ -33,6 +33,7 @@ static void reset_state(void)
     lexer_reset();
     resetSymbolTable();
     sem_errors = 0;
+    struct_errors = 0;
     rt_failed = 0;
     eval_static = 0;
 }
@@ -43,7 +44,7 @@ static int finish(int status)
 
     displaySymbolTable();
 
-    ok = (status == 0 && lex_errors == 0 && sem_errors == 0 && !rt_failed);
+    ok = (status == 0 && lex_errors == 0 && sem_errors == 0 && struct_errors == 0 && !rt_failed);
     printf(ok ? "Compilation finished.\n" : "Compilation failed.\n");
     return ok;
 }
@@ -102,26 +103,6 @@ static void clean_path(char *s)
     memmove(s, start, strlen(start) + 1);
 }
 
-/* A line is a file name when the file exists, or when it clearly looks like a
-   path (ends in .txt, contains a folder separator...) and not like code.
-   Everything else is the first line of a program the user is writing. */
-static int is_file_name(const char *s)
-{
-    FILE *f = fopen(s, "r");
-    size_t n = strlen(s);
-
-    if (f != NULL) {
-        fclose(f);
-        return 1;
-    }
-
-    if (strchr(s, ';') || strchr(s, ' ') || strchr(s, '{'))
-        return 0;
-
-    return strchr(s, '\\') || strchr(s, '/') ||
-           (n > 4 && strcasecmp(s + n - 4, ".txt") == 0);
-}
-
 static int is_end_line(const char *s)
 {
     return strcasecmp(s, "End") == 0;
@@ -174,7 +155,7 @@ int main(int argc, char **argv)
         if (strcmp(line, "exit") == 0 || strcmp(line, "quit") == 0)
             break;
 
-        if (!is_file_name(line)) {
+        {
             char *code = NULL;
             size_t len = 0, cap = 0;
             int quit = 0, cancelled = 0;
@@ -215,8 +196,6 @@ int main(int argc, char **argv)
             free(code);
             if (quit)
                 break;
-        } else {
-            last_ok = compile_file(line);
         }
     }
 

@@ -63,7 +63,7 @@ CST      ({decimal}|{entier})
 
 %%
 
-"Begin"|"Bigin"  { return BEGIN_PROG; }
+"Begin"          { return BEGIN_PROG; }
 "End"            { return END_PROG; }
 "const"          { return CONSTENT; }
 "if"             { return IF; }
