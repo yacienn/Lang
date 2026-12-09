@@ -2,6 +2,9 @@ J'espère que vous liras ceci. J'ai remplacé les termes et phrases en français
 (and i use only := not =)
 Merci !
 
+— Un code de test est disponible dans le dossier « test » ; vous pouvez l'utiliser.
+
+Tout le code se trouve dans le dossier « src » ; il est organisé par fonctionnalités et j'y ai ajouté des commentaires pour en faciliter la lecture. 
 
 to compile it use 
 New-Item -ItemType Directory -Force build | Out-Null

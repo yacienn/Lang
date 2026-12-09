@@ -102,6 +102,26 @@ static void clean_path(char *s)
     memmove(s, start, strlen(start) + 1);
 }
 
+/* A line is a file name when the file exists, or when it clearly looks like a
+   path (ends in .txt, contains a folder separator...) and not like code.
+   Everything else is the first line of a program the user is writing. */
+static int is_file_name(const char *s)
+{
+    FILE *f = fopen(s, "r");
+    size_t n = strlen(s);
+
+    if (f != NULL) {
+        fclose(f);
+        return 1;
+    }
+
+    if (strchr(s, ';') || strchr(s, ' ') || strchr(s, '{'))
+        return 0;
+
+    return strchr(s, '\\') || strchr(s, '/') ||
+           (n > 4 && strcasecmp(s + n - 4, ".txt") == 0);
+}
+
 static int is_end_line(const char *s)
 {
     return strcasecmp(s, "End") == 0;
@@ -137,7 +157,6 @@ int main(int argc, char **argv)
     /* The program stays open until the user types exit (or closes the window). */
     printf("\nLangSI2026 compiler - Enter your code:\n"
            "  - write your program line by line; it is compiled when you enter End\n"
-           "  - 'run' compiles what you typed even without End, 'cancel' drops it\n"
            "  - 'exit' quits\n");
 
     for (;;) {
@@ -155,7 +174,7 @@ int main(int argc, char **argv)
         if (strcmp(line, "exit") == 0 || strcmp(line, "quit") == 0)
             break;
 
-        {
+        if (!is_file_name(line)) {
             char *code = NULL;
             size_t len = 0, cap = 0;
             int quit = 0, cancelled = 0;
@@ -196,6 +215,8 @@ int main(int argc, char **argv)
             free(code);
             if (quit)
                 break;
+        } else {
+            last_ok = compile_file(line);
         }
     }
 
