@@ -1,6 +1,6 @@
 # YLang C Source
 
-This folder contains the C implementation of the LangSI2026 teaching-language compiler. The lexer is written in Flex, the grammar is written in Bison, and the parser builds an AST that is checked semantically and executed by the C runtime.
+This folder contains the C implementation of the YLang teaching-language compiler. The lexer is written in Flex, the grammar is written in Bison, and the parser builds an AST that is checked semantically and executed by the C runtime.
 
 ## Requirements
 
